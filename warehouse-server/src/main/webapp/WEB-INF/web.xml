@@ -12,6 +12,16 @@
     <url-pattern>/api/*</url-pattern>
   </filter-mapping>
 
+  <!-- 统一鉴权：登录 / 注册接口放行，其余 /api/* 必须携带 X-Auth-Token -->
+  <filter>
+    <filter-name>auth</filter-name>
+    <filter-class>com.warehouse.util.AuthFilter</filter-class>
+  </filter>
+  <filter-mapping>
+    <filter-name>auth</filter-name>
+    <url-pattern>/api/*</url-pattern>
+  </filter-mapping>
+
   <servlet>
     <servlet-name>LoginServlet</servlet-name>
     <servlet-class>com.warehouse.servlet.LoginServlet</servlet-class>
@@ -21,13 +31,33 @@
     <url-pattern>/api/login</url-pattern>
   </servlet-mapping>
 
+  <!-- 登录界面自助注册：匿名可调用，角色由服务端写死 USER -->
+  <servlet>
+    <servlet-name>RegisterServlet</servlet-name>
+    <servlet-class>com.warehouse.servlet.RegisterServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>RegisterServlet</servlet-name>
+    <url-pattern>/api/register</url-pattern>
+  </servlet-mapping>
+
+  <!-- 退出登录：需有效令牌，撤销服务端会话（不放白名单） -->
+  <servlet>
+    <servlet-name>LogoutServlet</servlet-name>
+    <servlet-class>com.warehouse.servlet.LogoutServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>LogoutServlet</servlet-name>
+    <url-pattern>/api/logout</url-pattern>
+  </servlet-mapping>
+
   <servlet>
     <servlet-name>UsersServlet</servlet-name>
     <servlet-class>com.warehouse.servlet.UsersServlet</servlet-class>
   </servlet>
   <servlet-mapping>
     <servlet-name>UsersServlet</servlet-name>
-    <url-pattern>/api/users</url-pattern>
+    <url-pattern>/api/users/*</url-pattern>
   </servlet-mapping>
 
   <servlet>

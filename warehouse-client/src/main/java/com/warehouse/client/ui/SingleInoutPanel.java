@@ -23,6 +23,9 @@ public class SingleInoutPanel extends JPanel {
     private final JComboBox<String> handF   = new JComboBox<>();
     private final JTextField remarkF        = new JTextField(20);
     private final JLabel   curOp            = new JLabel();
+
+    /** 上次生成单号时使用的日期 */
+    private String lastBillDate = "";
     /** 查询栏专用的物料筛选下拉，与表单区的 matF 分开，避免组件被重复添加导致布局错乱。 */
     private final JComboBox<String> matFilterQ = new JComboBox<>();
 
@@ -39,7 +42,7 @@ public class SingleInoutPanel extends JPanel {
         JPanel form = new JPanel(new GridBagLayout());
         form.setBorder(BorderFactory.createTitledBorder("单据录入"));
         ButtonGroup bg = new ButtonGroup(); bg.add(inR); bg.add(outR);
-        JButton genBtn = new JButton("生成单号");
+        JButton genBtn = new JButton("刷新单号");
         JButton okBtn  = new JButton("提交");
 
         addRow(form, 0, "单据类型", panelOf(inR, outR), "单    号", panelOf(billF, genBtn));
@@ -73,7 +76,13 @@ public class SingleInoutPanel extends JPanel {
         loadMaterials();
         loadHandlers();
 
+        // 单号自动生成：只读、进入面板即取号、日期变更自动重取
+        billF.setEditable(false);
+        billF.setToolTipText("单号由服务端自动生成：进/出标记 + 日期 + 三位流水号");
+        genBill();
+
         // 事件
+        dateF.setOnDateChanged(this::genBill);
         genBtn.addActionListener(e -> genBill());
         okBtn.addActionListener(e -> submit());
         inR.addActionListener(e -> genBill());
@@ -106,7 +115,9 @@ public class SingleInoutPanel extends JPanel {
         try {
             String type = inR.isSelected() ? "I" : "O";
             billF.setText(api.nextBillNo(type, dateF.getText().trim()));
+            lastBillDate = dateF.getText().trim();
         } catch (Exception ex) {
+            billF.setText("");
             JOptionPane.showMessageDialog(this, "生成单号失败：" + ex.getMessage());
         }
     }
@@ -133,6 +144,12 @@ public class SingleInoutPanel extends JPanel {
     }
 
     private void submit() {
+        // 单号为空（例如取号时服务端不可用）时先补取，仍取不到则拒绝提交
+        if (billF.getText().trim().isEmpty()) genBill();
+        if (billF.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "单号生成失败，请检查服务端连接后重试");
+            return;
+        }
         try {
             String type = inR.isSelected() ? "I" : "O";
             Map<String, Object> p = new HashMap<>();
@@ -149,6 +166,7 @@ public class SingleInoutPanel extends JPanel {
             if ("OK".equals(r.get("flag"))) {
                 remarkF.setText(""); qtyF.setText("");
                 loadMaterials();   // 刷新库存
+                genBill();         // 自动生成下一个单号
             }
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "数量必须是整数");

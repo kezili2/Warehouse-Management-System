@@ -9,7 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /** HTTP 客户端：基于 HttpURLConnection，无需第三方 HTTP 库。
- *  统一返回 {code, flag, msg, data} 解析后的 Map。 */
+ *  统一返回 {code, flag, msg, data} 解析后的 Map。
+ *  登录后所有请求自动携带 X-Auth-Token，令牌由 Session 保管。 */
 public class ApiClient {
     private static final ObjectMapper M = new ObjectMapper();
     private final String base;
@@ -18,11 +19,35 @@ public class ApiClient {
     public ApiClient(String base) { this.base = base; }
 
     public Map<String, Object> login(String username, String password) throws Exception {
-        return post("/api/login", Map.of("username", username, "password", password), null);
+        return post("/api/login", Map.of("username", username, "password", password));
+    }
+
+    /** 自助注册（无需令牌）：服务端固定创建 USER 账号，不传 role / userCode。 */
+    public Map<String, Object> register(Map<String, Object> m) throws Exception {
+        return post("/api/register", m);
+    }
+
+    /** 退出登录：通知服务端撤销当前令牌（需携带有效令牌）。 */
+    public Map<String, Object> logout() throws Exception {
+        return post("/api/logout", Map.of());
     }
 
     public List<Map<String, Object>> listUsers() throws Exception {
         return (List<Map<String, Object>>) get("/api/users", null).get("data");
+    }
+
+    /** 用户管理列表（仅 ADMIN）：含角色，支持模糊查询。 */
+    public List<Map<String, Object>> listUsersForManage(String q) throws Exception {
+        return (List<Map<String, Object>>) get("/api/users/manage",
+                q == null || q.isEmpty() ? null : Map.of("q", q)).get("data");
+    }
+
+    public Map<String, Object> addUser(Map<String, Object> m) throws Exception {
+        return post("/api/users", m);
+    }
+
+    public Map<String, Object> deleteUser(String userCode) throws Exception {
+        return exchange("DELETE", "/api/users/" + userCode, null, null);
     }
 
     public List<Map<String, Object>> searchMaterials(String q) throws Exception {
@@ -31,7 +56,7 @@ public class ApiClient {
     }
 
     public Map<String, Object> saveMaterial(Map<String, Object> m) throws Exception {
-        return post("/api/materials", m, null);
+        return post("/api/materials", m);
     }
 
     public Map<String, Object> updateMaterial(String code, Map<String, Object> m) throws Exception {
@@ -48,11 +73,11 @@ public class ApiClient {
     }
 
     public Map<String, Object> inoutSingle(Map<String, Object> p) throws Exception {
-        return post("/api/inout/single", p, Session.get().getUserCode());
+        return post("/api/inout/single", p);
     }
 
     public Map<String, Object> inoutMulti(Map<String, Object> p) throws Exception {
-        return post("/api/inout/multi", p, Session.get().getUserCode());
+        return post("/api/inout/multi", p);
     }
 
     public List<Map<String, Object>> searchRecords(Map<String, Object> q) throws Exception {
@@ -68,16 +93,12 @@ public class ApiClient {
         return exchange("GET", path, null, query);
     }
 
-    private Map<String, Object> post(String path, Object body, String userCode) throws Exception {
-        return exchange("POST", path, body, null, userCode);
-    }
-
-    private Map<String, Object> exchange(String method, String path, Object body, Map<String, Object> query) throws Exception {
-        return exchange(method, path, body, query, null);
+    private Map<String, Object> post(String path, Object body) throws Exception {
+        return exchange("POST", path, body, null);
     }
 
     private Map<String, Object> exchange(String method, String path, Object body,
-                                         Map<String, Object> query, String userCode) throws Exception {
+                                         Map<String, Object> query) throws Exception {
         StringBuilder url = new StringBuilder(base).append(path);
         if (query != null && !query.isEmpty()) {
             url.append("?");
@@ -93,7 +114,9 @@ public class ApiClient {
         HttpURLConnection c = (HttpURLConnection) new URL(url.toString()).openConnection();
         c.setRequestMethod(method);
         c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-        if (userCode != null) c.setRequestProperty("X-User-Code", userCode);
+        // 统一携带登录令牌；身份由服务端从令牌解析，客户端不自报角色或用户代码
+        String token = Session.get().getToken();
+        if (token != null && !token.isEmpty()) c.setRequestProperty("X-Auth-Token", token);
         if (body != null) {
             c.setDoOutput(true);
             try (OutputStream os = c.getOutputStream()) {

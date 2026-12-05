@@ -9,6 +9,10 @@ import java.time.YearMonth;
 public class DatePickerField extends JPanel {
     private LocalDate date;
     private final JTextField text = new JTextField(10);
+    private Runnable onDateChanged;
+
+    /** 用户选定新日期后回调（用于自动重取单号）。 */
+    public void setOnDateChanged(Runnable r) { this.onDateChanged = r; }
 
     public DatePickerField(LocalDate init) {
         super(new FlowLayout(FlowLayout.LEFT, 2, 0));
@@ -34,6 +38,7 @@ public class DatePickerField extends JPanel {
         if (picked != null) {
             date = picked;
             text.setText(date.toString());
+            if (onDateChanged != null) onDateChanged.run();
         }
     }
 

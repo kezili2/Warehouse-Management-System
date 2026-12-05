@@ -15,7 +15,7 @@ public class CharsetFilter implements Filter {
         r.setContentType("application/json;charset=UTF-8");
         // 允许跨域（仅本地调试用，生产环境收紧）
         r.setHeader("Access-Control-Allow-Origin", "*");
-        r.setHeader("Access-Control-Allow-Headers", "Content-Type,X-User-Code");
+        r.setHeader("Access-Control-Allow-Headers", "Content-Type,X-Auth-Token");
         r.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
         chain.doFilter(req, resp);
     }

@@ -88,6 +88,18 @@ public class InoutDao {
         }
     }
 
+    /** 单据归属的操作人员代码；单据不存在返回 null（用于按角色做数据隔离）。 */
+    public String getBillOperator(String billNo) throws Exception {
+        String sql = "SELECT DISTINCT operator FROM warehouse_inout WHERE bill_no=?";
+        try (Connection c = DBUtil.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, billNo);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
+    }
+
     /** 按单号查明细（含单头 + 物料列表）。 */
     public Map<String, Object> getBillDetail(String billNo) throws Exception {
         String headSql = "SELECT DISTINCT bill_no, io_type, op_date, operator, handler, remark " +

@@ -2,7 +2,7 @@
 title Warehouse System - One-Click Start
 setlocal
 
-set "CATALINA_HOME=D:\1software\javasoft\apache-tomcat-9.0.122"
+set "CATALINA_HOME=C:\apache-tomcat-9.0.122-windows-x64\apache-tomcat-9.0.122"
 rem %~dp0 = the folder this bat file lives in (avoids Chinese chars in this file)
 set "CLIENT_JAR=%~dp0warehouse-client\target\warehouse-client.jar"
 

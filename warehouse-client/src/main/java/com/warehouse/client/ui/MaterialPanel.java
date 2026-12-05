@@ -1,6 +1,7 @@
 package com.warehouse.client.ui;
 
 import com.warehouse.client.net.ApiClient;
+import com.warehouse.client.net.Session;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -11,6 +12,8 @@ import java.util.List;
 /** 子系统1：物料档案管理（增删改查 + 模糊查询）。 */
 public class MaterialPanel extends JPanel {
     private final ApiClient api = new ApiClient();
+    /** 是否有物料档案写权限（仅界面控制，服务端仍独立校验）。 */
+    private final boolean canWrite = Session.get().isAdmin();
 
     private final JTextField  qF       = new JTextField(20);
     private final DefaultTableModel model = new DefaultTableModel(
@@ -41,6 +44,14 @@ public class MaterialPanel extends JPanel {
         JButton deleteBtn = new JButton("删除");
         JButton clearBtn  = new JButton("清空表单");
         top.add(searchBtn); top.add(addBtn); top.add(updateBtn); top.add(deleteBtn); top.add(clearBtn);
+        if (!canWrite) {
+            addBtn.setEnabled(false);
+            updateBtn.setEnabled(false);
+            deleteBtn.setEnabled(false);
+            JLabel ro = new JLabel("  当前角色：操作员（物料档案只读）");
+            ro.setForeground(new Color(0xA3, 0x2D, 0x2D));
+            top.add(ro);
+        }
         add(top, BorderLayout.NORTH);
 
         // 中部：表格
@@ -60,6 +71,10 @@ public class MaterialPanel extends JPanel {
         add(form, BorderLayout.SOUTH);
 
         unitF.setEditable(true);  // 题目要求：计量单位下拉 + 可手动输入
+        if (!canWrite) {
+            codeF.setEditable(false); nameF.setEditable(false); specF.setEditable(false);
+            stockF.setEditable(false); remarkF.setEditable(false); unitF.setEnabled(false);
+        }
 
         // 事件
         searchBtn.addActionListener(e -> reload());
@@ -100,11 +115,12 @@ public class MaterialPanel extends JPanel {
     private void clearForm() {
         codeF.setText(""); nameF.setText(""); specF.setText("");
         unitF.setSelectedItem("个"); stockF.setText("0"); remarkF.setText("");
-        codeF.setEditable(true);
+        codeF.setEditable(canWrite);
         table.clearSelection();
     }
 
     private void doAdd() {
+        if (!canWrite) { JOptionPane.showMessageDialog(this, "当前角色为操作员，物料档案只读"); return; }
         try {
             Map<String, Object> m = new HashMap<>();
             if (!codeF.getText().trim().isEmpty()) m.put("matCode", codeF.getText().trim());
@@ -124,6 +140,7 @@ public class MaterialPanel extends JPanel {
     }
 
     private void doUpdate() {
+        if (!canWrite) { JOptionPane.showMessageDialog(this, "当前角色为操作员，物料档案只读"); return; }
         String code = codeF.getText().trim();
         if (code.isEmpty()) { JOptionPane.showMessageDialog(this, "请先选中一条记录"); return; }
         try {
@@ -142,6 +159,7 @@ public class MaterialPanel extends JPanel {
     }
 
     private void doDelete() {
+        if (!canWrite) { JOptionPane.showMessageDialog(this, "当前角色为操作员，物料档案只读"); return; }
         String code = codeF.getText().trim();
         if (code.isEmpty()) { JOptionPane.showMessageDialog(this, "请先选中一条记录"); return; }
         if (JOptionPane.showConfirmDialog(this, "确定删除 " + code + " 吗？",

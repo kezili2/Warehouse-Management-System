@@ -1,6 +1,8 @@
 package com.warehouse.servlet;
 
 import com.warehouse.service.InoutService;
+import com.warehouse.util.AuthFilter;
+import com.warehouse.util.AuthStore;
 import com.warehouse.util.JsonUtil;
 import com.warehouse.util.Result;
 
@@ -14,7 +16,8 @@ import java.util.Map;
  *   POST /api/inout/multi   多物料
  *   GET  /api/inout/records?dateFrom=&dateTo=&matCode=&operator=&remark=
  *
- * 所有受保护接口要求 HTTP 头 X-User-Code 与 body.operator 一致。
+ * 身份由 AuthFilter 从令牌解析，body.operator 必须与登录用户一致（防冒名）。
+ * 记录查询按角色隔离：ADMIN 可查全部人员，USER 由服务端强制限定为本人。
  */
 public class InoutServlet extends HttpServlet {
     private final InoutService service = new InoutService();
@@ -28,10 +31,10 @@ public class InoutServlet extends HttpServlet {
 
             Map<String, Object> m = Result.parse(LoginServlet.readBody(req));
 
-            // 校验 X-User-Code 与 body.operator 一致
-            String headerUser = req.getHeader("X-User-Code");
-            String bodyUser   = (String) m.get("operator");
-            if (headerUser == null || bodyUser == null || !headerUser.equals(bodyUser)) {
+            // 身份取自服务端会话（令牌解析结果），不再信任客户端自报的身份头
+            String loginUser = AuthFilter.identity(req).userCode;
+            String bodyUser  = (String) m.get("operator");
+            if (bodyUser == null || !loginUser.equals(bodyUser)) {
                 JsonUtil.write(resp, 401, Result.err("操作人员与登录用户不一致"));
                 return;
             }
@@ -60,8 +63,16 @@ public class InoutServlet extends HttpServlet {
                 q.put("dateFrom", req.getParameter("dateFrom"));
                 q.put("dateTo",   req.getParameter("dateTo"));
                 q.put("matCode",  req.getParameter("matCode"));
-                q.put("operator", req.getParameter("operator"));
                 q.put("remark",   req.getParameter("remark"));
+
+                // 数据范围由服务端按角色强制决定，不采信客户端自报的 operator：
+                // ADMIN 可按人员筛选（不传即全部）；USER 无条件锁定为本人，
+                // 即便请求里带上别人的 userCode 也会被覆盖，无法越权查看。
+                AuthStore.Identity id = AuthFilter.identity(req);
+                q.put("operator", id.isAdmin()
+                        ? req.getParameter("operator")
+                        : id.userCode);
+
                 JsonUtil.write(resp, 200, service.searchRecords(q));
             } else {
                 JsonUtil.write(resp, 400, Result.err("未知子路径：" + path));

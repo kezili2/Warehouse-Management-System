@@ -49,4 +49,9 @@ public class InoutService {
         Map<String, Object> m = dao.getBillDetail(billNo);
         return m == null ? Result.err("单据不存在") : Result.ok(m);
     }
+
+    /** 单据归属的操作人员代码；单据不存在返回 null。供 Servlet 做数据隔离校验。 */
+    public String getBillOperator(String billNo) throws Exception {
+        return dao.getBillOperator(billNo);
+    }
 }

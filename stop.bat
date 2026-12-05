@@ -2,7 +2,7 @@
 title Warehouse System - Stop
 setlocal
 
-set "CATALINA_HOME=D:\1software\javasoft\apache-tomcat-9.0.122"
+set "CATALINA_HOME=C:\apache-tomcat-9.0.122-windows-x64\apache-tomcat-9.0.122"
 
 echo ============================================
 echo    Stopping Warehouse System...

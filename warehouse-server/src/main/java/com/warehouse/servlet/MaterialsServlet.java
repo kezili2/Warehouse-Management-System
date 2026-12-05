@@ -1,6 +1,7 @@
 package com.warehouse.servlet;
 
 import com.warehouse.service.MaterialService;
+import com.warehouse.util.AuthFilter;
 import com.warehouse.util.JsonUtil;
 import com.warehouse.util.Result;
 
@@ -34,6 +35,7 @@ public class MaterialsServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        if (!AuthFilter.requireAdmin(req, resp)) return;   // 新增物料：仅管理员
         try {
             java.util.Map<String, Object> m = Result.parse(LoginServlet.readBody(req));
             JsonUtil.write(resp, 200, service.insert(m));
@@ -44,6 +46,7 @@ public class MaterialsServlet extends HttpServlet {
 
     @Override
     protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        if (!AuthFilter.requireAdmin(req, resp)) return;   // 修改物料：仅管理员
         try {
             String code = trimPath(req.getPathInfo());
             java.util.Map<String, Object> m = Result.parse(LoginServlet.readBody(req));
@@ -55,6 +58,7 @@ public class MaterialsServlet extends HttpServlet {
 
     @Override
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        if (!AuthFilter.requireAdmin(req, resp)) return;   // 删除物料：仅管理员
         try {
             String code = trimPath(req.getPathInfo());
             JsonUtil.write(resp, 200, service.delete(code));

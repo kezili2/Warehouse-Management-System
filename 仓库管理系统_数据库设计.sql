@@ -5,7 +5,14 @@
 --   注意：排序规则统一用 MySQL 8 默认的 utf8mb4_0900_ai_ci。
 --   不要改成 utf8mb4_unicode_ci —— 存储过程参数继承库的排序规则，
 --   与表列不一致时会报 Illegal mix of collations。
---   提示：实际使用时请把 `warehouse` 全局替换为你的"班级+座号"字符串。
+--   如需改库名：只改第 0 节 DROP / CREATE / USE 三行里的 `warehouse`，切勿全局替换（会改坏表名）。
+--   【本文件是项目唯一数据库脚本】一次导入即可得到完整可用的库，已内含：
+--     · 全链路排序规则统一 utf8mb4_0900_ai_ci（库默认 / 3 张表 / 存储过程参数）
+--     · 多物料明细 JSON 键名统一驼峰 matCode（与服务端 toJsonArray 一致）
+--     · 初始化数据已填好答辩展示用的姓名与住址，无需再执行任何补丁
+--     · 两级角色 ADMIN（管理员）/ USER（操作员），登录时由服务端签发会话令牌
+--   历史补丁 修复collation.sql / 统一collation.sql / 修改姓名住址.sql 已并入本文件，
+--   这三个文件已从项目中移除（需要时可从 Git 历史恢复）。
 -- =====================================================================
 
 -- ---------- 0. 建库 ----------
@@ -25,10 +32,12 @@ CREATE TABLE `warehouse_user` (
   password    VARCHAR(64)  NOT NULL COMMENT '密码（演示用 SHA2-256）',
   real_name   VARCHAR(40)  NOT NULL COMMENT '姓名',
   address     VARCHAR(200) NOT NULL COMMENT '家庭住址',
+  role        VARCHAR(10)  NOT NULL DEFAULT 'USER' COMMENT '角色：ADMIN 管理员 / USER 操作员',
   PRIMARY KEY (id),
   UNIQUE KEY uk_user_code  (user_code),
-  UNIQUE KEY uk_username   (username)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='人员档案 / 登录账号';
+  UNIQUE KEY uk_username   (username),
+  CONSTRAINT chk_user_role CHECK (role IN ('ADMIN','USER'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='人员档案 / 登录账号 / 角色';
 
 -- ============================================================
 -- 2) 物料档案
@@ -59,7 +68,7 @@ CREATE TABLE `warehouse_inout` (
   mat_code  VARCHAR(20)  NOT NULL COMMENT '物料代码',
   qty       INT          NOT NULL COMMENT '数量',
   op_date   DATE         NOT NULL COMMENT '进出仓日期',
-  operator  VARCHAR(20)  NOT NULL COMMENT '操作人员代码',
+  operator  VARCHAR(20)  NOT NULL COMMENT '操作人员代码（关联 warehouse_user.user_code，用于按角色隔离记录）',
   handler   VARCHAR(20)  NOT NULL COMMENT '经手人代码',
   remark    VARCHAR(200) DEFAULT NULL COMMENT '备注',
   PRIMARY KEY (id),
@@ -75,9 +84,13 @@ CREATE TABLE `warehouse_inout` (
 -- ============================================================
 -- 初始化数据
 -- ============================================================
-INSERT INTO `warehouse_user` (user_code,username,password,real_name,address) VALUES
- ('U001','admin', SHA2('admin',256), '你的姓名', '你的家庭住址'),
- ('U002','user1', SHA2('123456',256), '经手人甲', '地址甲');
+-- U001 = 管理员 admin/admin（全部功能，可查全部人员记录）；U002 = 操作员 user1/123456（物料只读 + 进出仓 + 仅查本人记录）
+-- 人员档案由管理员在「用户管理」Tab 维护：新增时 user_code 留空按 U+3位流水生成，password 用 SHA2(?,256) 摘要入库
+-- 登录界面另有「自助注册」入口：user_code 同样自动生成，role 由服务端写死 USER（不接受客户端自报），不能注册出管理员
+-- real_name / address 供客户端「关于」窗口展示；role 由服务端读取并决定令牌会话的权限
+INSERT INTO `warehouse_user` (user_code,username,password,real_name,address,role) VALUES
+ ('U001','admin', SHA2('admin',256), '占泽华-施炜烨-涂遵伟', '软件工程2402', 'ADMIN'),
+ ('U002','user1', SHA2('123456',256), '经手人甲', '地址甲', 'USER');
 
 INSERT INTO `warehouse_material` (mat_code,mat_name,spec,unit,stock) VALUES
  ('M0001','螺丝刀','6寸',  '把', 100),
@@ -302,24 +315,18 @@ DELIMITER ;
 -- 多物料进仓
 -- CALL `warehouse_sp_inout_multi`(
 --   'MI20261009001','I',
---   JSON_ARRAY(JSON_OBJECT('mat_code','M0001','qty',2),
---              JSON_OBJECT('mat_code','M0003','qty',10)),
+--   JSON_ARRAY(JSON_OBJECT('matCode','M0001','qty',2),
+--              JSON_OBJECT('matCode','M0003','qty',10)),
 --   CURDATE(),'U001','U002','批量进仓');
 
 -- 多物料出仓
 -- CALL `warehouse_sp_inout_multi`(
 --   'MO20261009001','O',
---   JSON_ARRAY(JSON_OBJECT('mat_code','M0001','qty',1),
---              JSON_OBJECT('mat_code','M0002','qty',1)),
+--   JSON_ARRAY(JSON_OBJECT('matCode','M0001','qty',1),
+--              JSON_OBJECT('matCode','M0002','qty',1)),
 --   CURDATE(),'U001','U002','批量出仓');
 
 
-USE warehouse;
-
-UPDATE warehouse_user
-SET real_name = '占泽华-施炜烨-涂遵伟',
-    address   = '软件工程2402'
-WHERE user_code = 'U001';
-
--- 确认改成功（应看到你填的姓名和住址）
-SELECT user_code, username, real_name, address FROM warehouse_user WHERE user_code = 'U001';
+-- =====================================================================
+--   导入完成：启动 Tomcat 后用 admin / admin 登录客户端即可。
+-- =====================================================================

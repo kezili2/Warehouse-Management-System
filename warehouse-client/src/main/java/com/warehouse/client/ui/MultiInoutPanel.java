@@ -22,6 +22,9 @@ public class MultiInoutPanel extends JPanel {
     private final JComboBox<String> handF = new JComboBox<>();
     private final JLabel curOp = new JLabel();
 
+    /** 上次生成单号时使用的日期 */
+    private String lastBillDate = "";
+
     /** 明细表：物料(代码-名称) | 数量 */
     private final DefaultTableModel items = new DefaultTableModel(
             new Object[]{"物料（代码 - 名称）", "数量"}, 0) {
@@ -37,7 +40,7 @@ public class MultiInoutPanel extends JPanel {
         JPanel head = new JPanel(new GridLayout(3, 4, 6, 6));
         head.setBorder(BorderFactory.createTitledBorder("单头信息"));
         ButtonGroup bg = new ButtonGroup(); bg.add(inR); bg.add(outR);
-        JButton genBtn = new JButton("生成单号");
+        JButton genBtn = new JButton("刷新单号");
         JButton addRow = new JButton("添加明细");
         JButton delRow = new JButton("删除明细");
         JButton okBtn  = new JButton("提交");
@@ -71,7 +74,13 @@ public class MultiInoutPanel extends JPanel {
         loadHandlers();
         addBlankRow();
 
+        // 单号自动生成：只读、进入面板即取号、日期变更自动重取
+        billF.setEditable(false);
+        billF.setToolTipText("单号由服务端自动生成：MI/MO 标记 + 日期 + 三位流水号");
+        genBill();
+
         // 事件
+        dateF.setOnDateChanged(this::genBill);
         genBtn.addActionListener(e -> genBill());
         inR.addActionListener(e -> genBill());
         outR.addActionListener(e -> genBill());
@@ -87,7 +96,9 @@ public class MultiInoutPanel extends JPanel {
         try {
             String type = inR.isSelected() ? "MI" : "MO";
             billF.setText(api.nextBillNo(type, dateF.getText().trim()));
+            lastBillDate = dateF.getText().trim();
         } catch (Exception ex) {
+            billF.setText("");
             JOptionPane.showMessageDialog(this, "生成单号失败：" + ex.getMessage());
         }
     }
@@ -105,6 +116,12 @@ public class MultiInoutPanel extends JPanel {
 
     @SuppressWarnings("unchecked")
     private void submit() {
+        // 单号为空（例如取号时服务端不可用）时先补取，仍取不到则拒绝提交
+        if (billF.getText().trim().isEmpty()) genBill();
+        if (billF.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "单号生成失败，请检查服务端连接后重试");
+            return;
+        }
         try {
             List<Map<String, Object>> list = new ArrayList<>();
             for (int i = 0; i < items.getRowCount(); i++) {
@@ -134,6 +151,7 @@ public class MultiInoutPanel extends JPanel {
                 items.setRowCount(0);
                 remarkF.setText("");
                 addBlankRow();
+                genBill();         // 自动生成下一个单号
             }
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "明细中存在非法数量");

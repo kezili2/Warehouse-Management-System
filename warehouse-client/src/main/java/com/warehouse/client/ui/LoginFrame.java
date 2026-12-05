@@ -7,7 +7,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.Map;
 
-/** 登录窗口。 */
+/** 登录窗口：登录 + 注册新用户（自助注册只能得到操作员账号）。 */
 public class LoginFrame extends JFrame {
     private final JTextField     userF   = new JTextField("admin");
     private final JPasswordField passF   = new JPasswordField("admin");
@@ -16,7 +16,7 @@ public class LoginFrame extends JFrame {
 
     public LoginFrame() {
         setTitle("仓库管理系统 — 登录");
-        setSize(360, 230);
+        setSize(400, 240);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(new BorderLayout(10, 10));
@@ -31,7 +31,11 @@ public class LoginFrame extends JFrame {
         form.add(passF);
         form.add(new JLabel(""));
         JButton loginBtn = new JButton("登 录");
-        form.add(loginBtn);
+        JButton regBtn   = new JButton("注册新用户");
+        JPanel btnPanel  = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        btnPanel.add(loginBtn);
+        btnPanel.add(regBtn);
+        form.add(btnPanel);
         add(form, BorderLayout.CENTER);
 
         status.setForeground(new Color(0xA3, 0x2D, 0x2D));
@@ -39,10 +43,27 @@ public class LoginFrame extends JFrame {
         add(status, BorderLayout.SOUTH);
 
         loginBtn.addActionListener(e -> doLogin());
+        regBtn.addActionListener(e -> openRegister());
         getRootPane().setDefaultButton(loginBtn);
     }
 
+    /** 打开注册对话框（模态）；成功后回填登录名，方便直接输密码登录。 */
+    private void openRegister() {
+        String url = serverF.getText().trim();
+        Session.get().setServerUrl(url);
+        RegisterDialog d = new RegisterDialog(this, url);
+        d.setVisible(true);                       // 模态，关闭后才继续
+        String u = d.getRegisteredName();
+        if (u != null) {
+            userF.setText(u);
+            passF.setText("");
+            status.setForeground(new Color(0x1B, 0x6B, 0x2F));
+            status.setText("注册成功，请输入密码登录（操作员权限）");
+        }
+    }
+
     private void doLogin() {
+        status.setForeground(new Color(0xA3, 0x2D, 0x2D));
         status.setText("登录中...");
         Session.get().setServerUrl(serverF.getText().trim());
         try {
@@ -56,7 +77,9 @@ public class LoginFrame extends JFrame {
             Map<String, Object> user = (Map<String, Object>) r.get("data");
             Session.get().setUser((String) user.get("userCode"),
                                   (String) user.get("realName"),
-                                  (String) user.get("address"));
+                                  (String) user.get("address"),
+                                  (String) user.get("token"),
+                                  (String) user.get("role"));
             dispose();
             new MainFrame().setVisible(true);
         } catch (Exception ex) {
