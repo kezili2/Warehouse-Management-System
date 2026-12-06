@@ -3,6 +3,8 @@ target/
 *.class
 *.jar
 *.war
+# maven-shade-plugin 生成的中间 POM（由 pom.xml 自动重建，无需入库）
+dependency-reduced-pom.xml
 # IDE
 .idea/
 *.iml

@@ -5,16 +5,21 @@ package com.warehouse.client.net;
  *  真正的权限判定一律在服务端 AuthFilter 完成（客户端隐藏按钮不构成安全边界）。 */
 public class Session {
     private static final Session I = new Session();
+
+    private static final String DEFAULT_SERVER_URL = "http://localhost:8080/warehouse";
+    private static final String ROLE_ADMIN = "ADMIN";
+    private static final String ROLE_USER  = "USER";
+
     private Session() {}
 
     public static Session get() { return I; }
 
-    private String serverUrl = "http://localhost:8080/warehouse";
+    private String serverUrl = DEFAULT_SERVER_URL;
     private String userCode;
     private String realName;
     private String address;
     private String token;
-    private String role = "USER";
+    private String role = ROLE_USER;
 
     public String getServerUrl() { return serverUrl; }
     public void setServerUrl(String s) { this.serverUrl = s; }
@@ -26,7 +31,7 @@ public class Session {
     public String getRole()     { return role; }
 
     /** 是否管理员。仅用于界面控制，服务端仍会独立校验。 */
-    public boolean isAdmin() { return "ADMIN".equals(role); }
+    public boolean isAdmin() { return ROLE_ADMIN.equals(role); }
 
     /** 角色中文名，用于标题栏、状态栏与「关于」窗口。 */
     public String getRoleName() { return isAdmin() ? "管理员" : "操作员"; }
@@ -37,7 +42,7 @@ public class Session {
         this.realName = realName;
         this.address  = address;
         this.token    = token;
-        this.role     = (role == null || role.isEmpty()) ? "USER" : role;
+        this.role     = (role == null || role.isEmpty()) ? ROLE_USER : role;
     }
 
     /** 退出登录：丢弃本地身份与令牌，避免旧会话信息残留。 */
@@ -46,6 +51,6 @@ public class Session {
         this.realName = null;
         this.address  = null;
         this.token    = null;
-        this.role     = "USER";
+        this.role     = ROLE_USER;
     }
 }

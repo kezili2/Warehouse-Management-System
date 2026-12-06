@@ -3,14 +3,28 @@ package com.warehouse.client.ui;
 import com.warehouse.client.net.ApiClient;
 import com.warehouse.client.net.Session;
 
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.util.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.util.HashMap;
+import java.util.Map;
 
 /** 子系统1：人员档案管理（用户查询 / 新增 / 删除）。
  *  仅管理员可见本 Tab；服务端对三个接口独立做 requireAdmin() 校验。 */
 public class UserPanel extends JPanel {
+    private static final Color DENIED_COLOR = new Color(0xA3, 0x2D, 0x2D);
+
     private final ApiClient api = new ApiClient();
     /** 是否具备用户管理权限（仅界面控制，服务端仍独立校验）。 */
     private final boolean canManage = Session.get().isAdmin();
@@ -35,13 +49,18 @@ public class UserPanel extends JPanel {
 
         // 顶部：模糊查询 + 操作按钮
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        top.add(new JLabel("模糊查询：")); top.add(qF);
+        top.add(new JLabel("模糊查询："));
+        top.add(qF);
         JButton searchBtn  = new JButton("查询");
         JButton addBtn     = new JButton("新增");
         JButton deleteBtn  = new JButton("删除选中");
         JButton clearBtn   = new JButton("清空表单");
         JButton refreshBtn = new JButton("刷新");
-        top.add(searchBtn); top.add(addBtn); top.add(deleteBtn); top.add(clearBtn); top.add(refreshBtn);
+        top.add(searchBtn);
+        top.add(addBtn);
+        top.add(deleteBtn);
+        top.add(clearBtn);
+        top.add(refreshBtn);
         JLabel tip = new JLabel("  仅管理员可管理人员档案；用户代码留空将自动生成（U003…）");
         top.add(tip);
         add(top, BorderLayout.NORTH);
@@ -69,12 +88,18 @@ public class UserPanel extends JPanel {
         clearBtn.addActionListener(e -> clearForm());
 
         if (!canManage) {
-            searchBtn.setEnabled(false); addBtn.setEnabled(false);
-            deleteBtn.setEnabled(false); refreshBtn.setEnabled(false);
-            codeF.setEditable(false); userF.setEditable(false); pwdF.setEditable(false);
-            nameF.setEditable(false); addrF.setEditable(false); roleF.setEnabled(false);
+            searchBtn.setEnabled(false);
+            addBtn.setEnabled(false);
+            deleteBtn.setEnabled(false);
+            refreshBtn.setEnabled(false);
+            codeF.setEditable(false);
+            userF.setEditable(false);
+            pwdF.setEditable(false);
+            nameF.setEditable(false);
+            addrF.setEditable(false);
+            roleF.setEnabled(false);
             tip.setText("  当前角色：操作员，无权管理人员档案");
-            tip.setForeground(new Color(0xA3, 0x2D, 0x2D));
+            tip.setForeground(DENIED_COLOR);
         } else {
             reload();
         }
@@ -85,7 +110,7 @@ public class UserPanel extends JPanel {
         try {
             var data = api.listUsersForManage(qF.getText().trim());
             model.setRowCount(0);
-            for (var u : data) {
+            for (Map<String, Object> u : data) {
                 model.addRow(new Object[]{u.get("userCode"), u.get("username"),
                         u.get("realName"), u.get("address"), u.get("role")});
             }
@@ -106,13 +131,20 @@ public class UserPanel extends JPanel {
     }
 
     private void clearForm() {
-        codeF.setText(""); userF.setText(""); pwdF.setText("");
-        nameF.setText(""); addrF.setText(""); roleF.setSelectedItem("USER");
+        codeF.setText("");
+        userF.setText("");
+        pwdF.setText("");
+        nameF.setText("");
+        addrF.setText("");
+        roleF.setSelectedItem("USER");
         table.clearSelection();
     }
 
     private void doAdd() {
-        if (!canManage) { JOptionPane.showMessageDialog(this, "当前角色为操作员，无权管理用户"); return; }
+        if (!canManage) {
+            JOptionPane.showMessageDialog(this, "当前角色为操作员，无权管理用户");
+            return;
+        }
         try {
             Map<String, Object> m = new HashMap<>();
             if (!codeF.getText().trim().isEmpty()) m.put("userCode", codeF.getText().trim());
@@ -130,9 +162,15 @@ public class UserPanel extends JPanel {
     }
 
     private void doDelete() {
-        if (!canManage) { JOptionPane.showMessageDialog(this, "当前角色为操作员，无权管理用户"); return; }
+        if (!canManage) {
+            JOptionPane.showMessageDialog(this, "当前角色为操作员，无权管理用户");
+            return;
+        }
         int r = table.getSelectedRow();
-        if (r < 0) { JOptionPane.showMessageDialog(this, "请先在表格中选中要删除的用户"); return; }
+        if (r < 0) {
+            JOptionPane.showMessageDialog(this, "请先在表格中选中要删除的用户");
+            return;
+        }
         String code = String.valueOf(model.getValueAt(r, 0));
         String name = String.valueOf(model.getValueAt(r, 2));
         if (JOptionPane.showConfirmDialog(this, "确定删除用户 " + code + "（" + name + "）吗？",

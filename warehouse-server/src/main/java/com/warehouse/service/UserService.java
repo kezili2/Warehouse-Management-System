@@ -4,11 +4,14 @@ import com.warehouse.dao.UserDao;
 import com.warehouse.util.AuthStore;
 import com.warehouse.util.Result;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 业务逻辑层：UserService（登录 + 用户列表）。 */
+/** 业务逻辑层：UserService（登录 + 用户列表 + 用户管理 + 自助注册）。 */
 public class UserService {
+    private static final int MIN_PASSWORD_LENGTH = 6;
+
     private final UserDao dao = new UserDao();
 
     public Result login(String username, String password) throws Exception {
@@ -47,18 +50,19 @@ public class UserService {
         if (username.isEmpty()) return Result.err("登录名不能为空");
         if (password.isEmpty()) return Result.err("密码不能为空");
         if (realName.isEmpty()) return Result.err("姓名不能为空");
-        if (role.isEmpty()) role = "USER";                       // 最小权限：默认操作员
-        if (!"ADMIN".equals(role) && !"USER".equals(role))
+        if (role.isEmpty()) role = AuthStore.ROLE_USER;              // 最小权限：默认操作员
+        if (!AuthStore.ROLE_ADMIN.equals(role) && !AuthStore.ROLE_USER.equals(role)) {
             return Result.err("角色只能是 ADMIN 或 USER");
+        }
         if (dao.usernameExists(username)) return Result.err("登录名已存在：" + username);
 
         if (userCode.isEmpty()) {
-            userCode = dao.nextUserCode();                        // 留空则自动生成 Uxxx
+            userCode = dao.nextUserCode();                           // 留空则自动生成 Uxxx
         } else if (dao.findByUserCode(userCode) != null) {
             return Result.err("用户代码已存在：" + userCode);
         }
 
-        Map<String, Object> row = new java.util.LinkedHashMap<>();
+        Map<String, Object> row = new LinkedHashMap<>();
         row.put("userCode", userCode);
         row.put("username", username);
         row.put("password", password);
@@ -67,8 +71,8 @@ public class UserService {
         row.put("role",     role);
         dao.insert(row);
 
-        Map<String, Object> out = new java.util.LinkedHashMap<>(row);
-        out.remove("password");                                   // 响应不回传密码
+        Map<String, Object> out = new LinkedHashMap<>(row);
+        out.remove("password");                                     // 响应不回传密码
         return Result.ok(out);
     }
 
@@ -89,22 +93,24 @@ public class UserService {
 
         if (username.isEmpty()) return Result.err("登录名不能为空");
         if (password.isEmpty()) return Result.err("密码不能为空");
-        if (password.length() < 6) return Result.err("密码长度不能少于 6 位");
+        if (password.length() < MIN_PASSWORD_LENGTH) {
+            return Result.err("密码长度不能少于 " + MIN_PASSWORD_LENGTH + " 位");
+        }
         if (confirm.isEmpty())     return Result.err("请再次输入密码");
         if (!password.equals(confirm)) return Result.err("两次输入的密码不一致");
         if (realName.isEmpty()) return Result.err("姓名不能为空");
         if (dao.usernameExists(username)) return Result.err("登录名已存在：" + username);
 
         // 只保留业务字段，显式写死角色与代码来源
-        Map<String, Object> row = new java.util.LinkedHashMap<>();
+        Map<String, Object> row = new LinkedHashMap<>();
         row.put("username",  username);
         row.put("password",  password);
         row.put("realName",  realName);
         row.put("address",   address);
-        row.put("role",      "USER");   // 自助注册只能成为操作员
-        row.put("userCode",  "");       // 由 DAO 按 U+3 位流水自动生成
-        Result r = insert(row);         // 复用唯一性校验、代码生成与 SHA2 摘要入库
-        if ("OK".equals(r.flag)) r.msg = "注册成功，请返回登录";
+        row.put("role",      AuthStore.ROLE_USER);   // 自助注册只能成为操作员
+        row.put("userCode",  "");                   // 由 DAO 按 U+3 位流水自动生成
+        Result r = insert(row);                     // 复用唯一性校验、代码生成与 SHA2 摘要入库
+        if (Result.FLAG_OK.equals(r.flag)) r.msg = "注册成功，请返回登录";
         return r;
     }
 
@@ -116,7 +122,7 @@ public class UserService {
         if (u == null) return Result.err("用户不存在：" + code);
         if (code.equals(loginUserCode))
             return Result.err("不能删除当前登录账号");
-        if ("ADMIN".equals(u.get("role")) && dao.countAdmins() <= 1)
+        if (AuthStore.ROLE_ADMIN.equals(u.get("role")) && dao.countAdmins() <= 1)
             return Result.err("必须保留至少一名管理员，不能删除最后一个 ADMIN");
         if (dao.countInoutRefs(code) > 0)
             return Result.err("该用户已有进出仓记录，不能删除（避免历史单据失去人员信息）");

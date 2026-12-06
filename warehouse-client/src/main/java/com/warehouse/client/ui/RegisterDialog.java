@@ -2,8 +2,20 @@ package com.warehouse.client.ui;
 
 import com.warehouse.client.net.ApiClient;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Frame;
+import java.awt.GridLayout;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -14,6 +26,9 @@ import java.util.Map;
  * 不提供角色选择——角色由服务端写死 USER，避免自助提权。
  */
 public class RegisterDialog extends JDialog {
+    private static final int MIN_PASSWORD_LENGTH = 6;
+    private static final Color ERROR_COLOR = new Color(0xA3, 0x2D, 0x2D);
+
     private final JTextField     userF    = new JTextField(16);
     private final JPasswordField passF    = new JPasswordField(16);
     private final JPasswordField confirmF = new JPasswordField(16);
@@ -42,7 +57,7 @@ public class RegisterDialog extends JDialog {
         form.add(new JLabel("家庭住址："));    form.add(addrF);
         add(form, BorderLayout.CENTER);
 
-        status.setForeground(new Color(0xA3, 0x2D, 0x2D));
+        status.setForeground(ERROR_COLOR);
         status.setHorizontalAlignment(SwingConstants.CENTER);
         JButton okBtn     = new JButton("注 册");
         JButton cancelBtn = new JButton("取 消");
@@ -75,8 +90,8 @@ public class RegisterDialog extends JDialog {
             status.setText("带 * 的字段不能为空");
             return;
         }
-        if (p.length() < 6) {
-            status.setText("密码长度不能少于 6 位");
+        if (p.length() < MIN_PASSWORD_LENGTH) {
+            status.setText("密码长度不能少于 " + MIN_PASSWORD_LENGTH + " 位");
             return;
         }
         if (!p.equals(c)) {

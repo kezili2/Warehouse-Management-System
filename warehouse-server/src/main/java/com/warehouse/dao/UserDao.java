@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 人员档案 / 登录 DAO */
+/** 人员档案 / 登录 DAO。 */
 public class UserDao {
 
     /** 根据用户名+密码查询用户（含真实姓名、家庭住址与角色）。 */
@@ -22,15 +22,13 @@ public class UserDao {
             ps.setString(1, username);
             ps.setString(2, password);
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    Map<String, Object> m = new HashMap<>();
-                    m.put("userCode", rs.getString(1));
-                    m.put("realName", rs.getString(2));
-                    m.put("address",  rs.getString(3));
-                    m.put("role",     rs.getString(4));
-                    return m;
-                }
-                return null;
+                if (!rs.next()) return null;
+                Map<String, Object> m = new HashMap<>();
+                m.put("userCode", rs.getString(1));
+                m.put("realName", rs.getString(2));
+                m.put("address",  rs.getString(3));
+                m.put("role",     rs.getString(4));
+                return m;
             }
         }
     }

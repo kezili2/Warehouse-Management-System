@@ -27,11 +27,11 @@ public final class AuthStore {
         }
 
         public boolean isAdmin() {
-            return ROLE_ADMIN.equals(this.role);
+            return ROLE_ADMIN.equals(role);
         }
     }
 
-    private static final Map<String, Identity> SESSIONS = new ConcurrentHashMap<String, Identity>();
+    private static final Map<String, Identity> SESSIONS = new ConcurrentHashMap<>();
 
     private AuthStore() {}
 

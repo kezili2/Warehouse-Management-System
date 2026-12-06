@@ -1,16 +1,14 @@
 package com.warehouse.util;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.Properties;
 
 /**
  * 数据库工具：极简实现，每次获取一个新连接。
+ * 连接、语句、结果集统一由各 DAO 用 try-with-resources 关闭。
  * 报告里可写"可替换为 HikariCP / Druid 以提升并发性能"。
  */
 public class DBUtil {
@@ -36,11 +34,5 @@ public class DBUtil {
 
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(url, user, pwd);
-    }
-
-    public static void close(Connection c, Statement s, ResultSet r) {
-        try { if (r != null) r.close(); } catch (SQLException ignored) {}
-        try { if (s != null) s.close(); } catch (SQLException ignored) {}
-        try { if (c != null) c.close(); } catch (SQLException ignored) {}
     }
 }

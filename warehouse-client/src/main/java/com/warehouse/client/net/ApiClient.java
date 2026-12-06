@@ -2,17 +2,28 @@ package com.warehouse.client.net;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import java.io.*;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 /** HTTP 客户端：基于 HttpURLConnection，无需第三方 HTTP 库。
  *  统一返回 {code, flag, msg, data} 解析后的 Map。
  *  登录后所有请求自动携带 X-Auth-Token，令牌由 Session 保管。 */
 public class ApiClient {
-    private static final ObjectMapper M = new ObjectMapper();
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String HEADER_TOKEN = "X-Auth-Token";
+    private static final String CONTENT_TYPE = "application/json; charset=UTF-8";
+    /** 切 Tab 会触发同步的下拉刷新请求，设超时以免服务端不可用时卡住界面线程。 */
+    private static final int CONNECT_TIMEOUT_MS = 5000;
+    private static final int READ_TIMEOUT_MS    = 10000;
+
     private final String base;
 
     public ApiClient() { this(Session.get().getServerUrl()); }
@@ -103,24 +114,26 @@ public class ApiClient {
         if (query != null && !query.isEmpty()) {
             url.append("?");
             boolean first = true;
-            for (var e : query.entrySet()) {
+            for (Map.Entry<String, Object> e : query.entrySet()) {
                 if (e.getValue() == null) continue;
                 if (!first) url.append("&");
                 url.append(e.getKey()).append("=")
-                   .append(java.net.URLEncoder.encode(e.getValue().toString(), "UTF-8"));
+                   .append(URLEncoder.encode(e.getValue().toString(), StandardCharsets.UTF_8.name()));
                 first = false;
             }
         }
         HttpURLConnection c = (HttpURLConnection) new URL(url.toString()).openConnection();
+        c.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        c.setReadTimeout(READ_TIMEOUT_MS);
         c.setRequestMethod(method);
-        c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        c.setRequestProperty("Content-Type", CONTENT_TYPE);
         // 统一携带登录令牌；身份由服务端从令牌解析，客户端不自报角色或用户代码
         String token = Session.get().getToken();
-        if (token != null && !token.isEmpty()) c.setRequestProperty("X-Auth-Token", token);
+        if (token != null && !token.isEmpty()) c.setRequestProperty(HEADER_TOKEN, token);
         if (body != null) {
             c.setDoOutput(true);
             try (OutputStream os = c.getOutputStream()) {
-                os.write(M.writeValueAsBytes(body));
+                os.write(MAPPER.writeValueAsBytes(body));
             }
         }
         int status = c.getResponseCode();
@@ -128,7 +141,7 @@ public class ApiClient {
         String text = new String(readAll(is), StandardCharsets.UTF_8);
         if (text.isEmpty()) return Map.of("code", 0, "flag", "ERR", "msg", "空响应");
         @SuppressWarnings("unchecked")
-        Map<String, Object> r = M.readValue(text, Map.class);
+        Map<String, Object> r = MAPPER.readValue(text, Map.class);
         return r;
     }
 

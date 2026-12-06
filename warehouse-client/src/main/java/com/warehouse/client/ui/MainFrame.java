@@ -3,8 +3,16 @@ package com.warehouse.client.ui;
 import com.warehouse.client.net.ApiClient;
 import com.warehouse.client.net.Session;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JTabbedPane;
+import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
@@ -27,7 +35,7 @@ public class MainFrame extends JFrame {
         setLayout(new BorderLayout());
 
         // ---- 菜单 ----
-        JMenuBar mb = new JMenuBar();
+        JMenuBar menuBar = new JMenuBar();
         JMenu sys = new JMenu("系统");
         JMenuItem about  = new JMenuItem("关于");
         JMenuItem logout = new JMenuItem("退出登录");
@@ -39,27 +47,38 @@ public class MainFrame extends JFrame {
             dispose();
             System.exit(0);
         });
-        sys.add(about); sys.addSeparator(); sys.add(logout); sys.add(exit);
-        mb.add(sys);
-        setJMenuBar(mb);
+        sys.add(about);
+        sys.addSeparator();
+        sys.add(logout);
+        sys.add(exit);
+        menuBar.add(sys);
+        setJMenuBar(menuBar);
 
         // ---- 功能 Tab：操作员 4 个，管理员额外多一个「用户管理」----
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("物料档案管理",   new MaterialPanel());
+        tabs.addTab("物料档案管理", new MaterialPanel());
         if (Session.get().isAdmin()) {
             tabs.addTab("用户管理", new UserPanel());   // 人员档案管理：仅管理员
         }
         tabs.addTab("单物料进出仓",   new SingleInoutPanel());
         tabs.addTab("多物料进出仓",   new MultiInoutPanel());
         tabs.addTab("进出仓记录查询", new RecordPanel());
+        // 各面板在构造时就缓存了下拉选项，物料档案/用户管理里增删后不会自动同步。
+        // 每次切到需要选择物料/人员的 Tab 时重新拉取，避免必须重启客户端才能看到新增项。
+        tabs.addChangeListener(e -> {
+            Component c = tabs.getSelectedComponent();
+            if (c instanceof SingleInoutPanel)     ((SingleInoutPanel) c).refreshOptions();
+            else if (c instanceof MultiInoutPanel) ((MultiInoutPanel) c).refreshOptions();
+            else if (c instanceof RecordPanel)     ((RecordPanel) c).refreshOptions();
+        });
         add(tabs, BorderLayout.CENTER);
 
         // ---- 状态栏 ----
-        JLabel sb = new JLabel(" 当前操作人员：" + Session.get().getRealName()
+        JLabel statusBar = new JLabel(" 当前操作人员：" + Session.get().getRealName()
                 + "（" + Session.get().getUserCode() + "）   角色：" + Session.get().getRoleName()
                 + "   服务器：" + Session.get().getServerUrl());
-        sb.setBorder(BorderFactory.createEtchedBorder());
-        add(sb, BorderLayout.SOUTH);
+        statusBar.setBorder(BorderFactory.createEtchedBorder());
+        add(statusBar, BorderLayout.SOUTH);
     }
 
     /** 退出登录：确认 → 撤销服务端令牌 → 清本地会话 → 回到登录窗口重新认证。 */

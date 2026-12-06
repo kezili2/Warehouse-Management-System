@@ -3,7 +3,6 @@ package com.warehouse.service;
 import com.warehouse.dao.MaterialDao;
 import com.warehouse.util.Result;
 
-import java.util.List;
 import java.util.Map;
 
 /** 业务逻辑层：物料档案（子系统1）。 */
@@ -20,13 +19,11 @@ public class MaterialService {
     }
 
     public Result insert(Map<String, Object> m) throws Exception {
-        if (m.get("matName") == null || m.get("matName").toString().isEmpty())
-            return Result.err("物料名称不能为空");
-        if (m.get("matCode") == null || m.get("matCode").toString().isEmpty()) {
+        if (isEmpty(m.get("matName"))) return Result.err("物料名称不能为空");
+        if (isEmpty(m.get("matCode"))) {
             m.put("matCode", dao.nextCode());
-        } else {
-            if (dao.findByCode((String) m.get("matCode")) != null)
-                return Result.err("物料代码已存在");
+        } else if (dao.findByCode((String) m.get("matCode")) != null) {
+            return Result.err("物料代码已存在");
         }
         dao.insert(m);
         return Result.ok(m);
@@ -41,5 +38,9 @@ public class MaterialService {
     public Result delete(String code) throws Exception {
         dao.delete(code);
         return Result.ok("删除成功");
+    }
+
+    private static boolean isEmpty(Object v) {
+        return v == null || v.toString().isEmpty();
     }
 }

@@ -5,8 +5,11 @@ import com.warehouse.util.AuthFilter;
 import com.warehouse.util.JsonUtil;
 import com.warehouse.util.Result;
 
-import javax.servlet.http.*;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Map;
 
 /**
  * 物料接口：
@@ -37,7 +40,7 @@ public class MaterialsServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         if (!AuthFilter.requireAdmin(req, resp)) return;   // 新增物料：仅管理员
         try {
-            java.util.Map<String, Object> m = Result.parse(LoginServlet.readBody(req));
+            Map<String, Object> m = Result.parse(LoginServlet.readBody(req));
             JsonUtil.write(resp, 200, service.insert(m));
         } catch (Exception e) {
             JsonUtil.write(resp, 500, Result.err("服务器异常：" + e.getMessage()));
@@ -49,7 +52,7 @@ public class MaterialsServlet extends HttpServlet {
         if (!AuthFilter.requireAdmin(req, resp)) return;   // 修改物料：仅管理员
         try {
             String code = trimPath(req.getPathInfo());
-            java.util.Map<String, Object> m = Result.parse(LoginServlet.readBody(req));
+            Map<String, Object> m = Result.parse(LoginServlet.readBody(req));
             JsonUtil.write(resp, 200, service.update(code, m));
         } catch (Exception e) {
             JsonUtil.write(resp, 500, Result.err("服务器异常：" + e.getMessage()));
@@ -67,6 +70,7 @@ public class MaterialsServlet extends HttpServlet {
         }
     }
 
+    /** 去掉 pathInfo 首尾的斜杠；null 视为空串。 */
     private static String trimPath(String p) {
         if (p == null) return "";
         if (p.startsWith("/")) p = p.substring(1);

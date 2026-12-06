@@ -2,9 +2,18 @@ package com.warehouse.dao;
 
 import com.warehouse.util.DBUtil;
 
-import java.sql.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
+/** 物料档案 DAO：增删改查 + 代码自动生成。 */
 public class MaterialDao {
 
     /** 模糊查询（代码/名称/规格），q 为空时返回全部。 */
@@ -36,7 +45,7 @@ public class MaterialDao {
 
     /** 客户端 matCode 为空时调用此方法生成下一个代码：M+yyyyMMdd+3位流水。 */
     public String nextCode() throws Exception {
-        String prefix = "M" + new java.text.SimpleDateFormat("yyyyMMdd").format(new java.util.Date());
+        String prefix = "M" + new SimpleDateFormat("yyyyMMdd").format(new Date());
         String sql = "SELECT MAX(mat_code) FROM warehouse_material WHERE mat_code LIKE CONCAT(?, '%')";
         try (Connection c = DBUtil.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {

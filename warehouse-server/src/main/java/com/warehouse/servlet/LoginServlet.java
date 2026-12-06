@@ -4,9 +4,12 @@ import com.warehouse.service.UserService;
 import com.warehouse.util.JsonUtil;
 import com.warehouse.util.Result;
 
-import javax.servlet.*;
-import javax.servlet.http.*;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.util.Map;
 
 /** POST /api/login */
 public class LoginServlet extends HttpServlet {
@@ -16,7 +19,7 @@ public class LoginServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
             String body = readBody(req);
-            java.util.Map<String, Object> m = Result.parse(body);
+            Map<String, Object> m = Result.parse(body);
             String username = (String) m.get("username");
             String password = (String) m.get("password");
             Result r = service.login(username, password);
@@ -26,8 +29,9 @@ public class LoginServlet extends HttpServlet {
         }
     }
 
+    /** 读取请求体文本，供本类及其他 Servlet 复用。 */
     static String readBody(HttpServletRequest req) throws IOException {
-        java.io.BufferedReader br = req.getReader();
+        BufferedReader br = req.getReader();
         StringBuilder sb = new StringBuilder();
         String line;
         while ((line = br.readLine()) != null) sb.append(line);

@@ -3,12 +3,28 @@ package com.warehouse.client.ui;
 import com.warehouse.client.net.ApiClient;
 import com.warehouse.client.net.Session;
 
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.DefaultCellEditor;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** 子系统3：多物料进出仓（一个单号多种物料同进/同出）。 */
 public class MultiInoutPanel extends JPanel {
@@ -22,15 +38,14 @@ public class MultiInoutPanel extends JPanel {
     private final JComboBox<String> handF = new JComboBox<>();
     private final JLabel curOp = new JLabel();
 
-    /** 上次生成单号时使用的日期 */
-    private String lastBillDate = "";
-
     /** 明细表：物料(代码-名称) | 数量 */
     private final DefaultTableModel items = new DefaultTableModel(
             new Object[]{"物料（代码 - 名称）", "数量"}, 0) {
         @Override public boolean isCellEditable(int r, int c) { return true; }
     };
     private final JTable itemsTable = new JTable(items);
+    /** 明细表物料列的编辑器：抽成字段，便于切 Tab 时重建选项。 */
+    private final JComboBox<String> matEditor = new JComboBox<>();
 
     public MultiInoutPanel() {
         setLayout(new BorderLayout(8, 8));
@@ -39,7 +54,9 @@ public class MultiInoutPanel extends JPanel {
         // 顶部：单头
         JPanel head = new JPanel(new GridLayout(3, 4, 6, 6));
         head.setBorder(BorderFactory.createTitledBorder("单头信息"));
-        ButtonGroup bg = new ButtonGroup(); bg.add(inR); bg.add(outR);
+        ButtonGroup bg = new ButtonGroup();
+        bg.add(inR);
+        bg.add(outR);
         JButton genBtn = new JButton("刷新单号");
         JButton addRow = new JButton("添加明细");
         JButton delRow = new JButton("删除明细");
@@ -57,15 +74,14 @@ public class MultiInoutPanel extends JPanel {
         JPanel mid = new JPanel(new BorderLayout(4, 4));
         mid.setBorder(BorderFactory.createTitledBorder("物料明细（同一单号只能进仓或出仓，不可混用）"));
         JPanel tb = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        tb.add(addRow); tb.add(delRow); tb.add(okBtn);
+        tb.add(addRow);
+        tb.add(delRow);
+        tb.add(okBtn);
         mid.add(tb, BorderLayout.NORTH);
         itemsTable.setRowHeight(24);
-        // 物料列用 JComboBox
-        JComboBox<String> matEditor = new JComboBox<>();
-        try {
-            for (var m : api.searchMaterials(null)) matEditor.addItem(m.get("matCode") + " - " + m.get("matName"));
-        } catch (Exception ignored) {}
+        // 物料列用 JComboBox 编辑：选项由 loadMaterials 加载，切 Tab 时会重新拉取
         itemsTable.getColumnModel().getColumn(0).setCellEditor(new DefaultCellEditor(matEditor));
+        loadMaterials();
         mid.add(new JScrollPane(itemsTable), BorderLayout.CENTER);
         add(mid, BorderLayout.CENTER);
 
@@ -96,25 +112,51 @@ public class MultiInoutPanel extends JPanel {
         try {
             String type = inR.isSelected() ? "MI" : "MO";
             billF.setText(api.nextBillNo(type, dateF.getText().trim()));
-            lastBillDate = dateF.getText().trim();
         } catch (Exception ex) {
             billF.setText("");
             JOptionPane.showMessageDialog(this, "生成单号失败：" + ex.getMessage());
         }
     }
 
+    /** 切到本 Tab 时由 MainFrame 调用：重新拉取物料与经手人下拉，保留当前选择。 */
+    public void refreshOptions() {
+        loadMaterials();
+        loadHandlers();
+    }
+
+    /** 重建明细表物料编辑器的选项；保留当前选择，请求失败时不清空。 */
+    private void loadMaterials() {
+        try {
+            List<Map<String, Object>> data = api.searchMaterials(null);
+            String selected = (String) matEditor.getSelectedItem();
+            matEditor.removeAllItems();
+            for (Map<String, Object> m : data) {
+                matEditor.addItem(m.get("matCode") + " - " + m.get("matName"));
+            }
+            if (selected != null) matEditor.setSelectedItem(selected);
+        } catch (Exception ignored) {
+            // 物料加载失败时保留已有选项，不阻断录入
+        }
+    }
+
     private void loadHandlers() {
         try {
+            List<Map<String, Object>> data = api.listUsers();
+            String selected = (String) handF.getSelectedItem();
             handF.removeAllItems();
-            for (var u : api.listUsers()) handF.addItem(u.get("userCode") + " - " + u.get("realName"));
-        } catch (Exception ignored) {}
+            for (Map<String, Object> u : data) {
+                handF.addItem(u.get("userCode") + " - " + u.get("realName"));
+            }
+            if (selected != null) handF.setSelectedItem(selected);
+        } catch (Exception ignored) {
+            // 经手人加载失败时保留已有选项，不阻断录入
+        }
     }
 
     private void addBlankRow() {
         items.addRow(new Object[]{"", "1"});
     }
 
-    @SuppressWarnings("unchecked")
     private void submit() {
         // 单号为空（例如取号时服务端不可用）时先补取，仍取不到则拒绝提交
         if (billF.getText().trim().isEmpty()) genBill();
@@ -134,7 +176,10 @@ public class MultiInoutPanel extends JPanel {
                 m.put("qty",     Integer.parseInt(qtyCell.toString().trim()));
                 list.add(m);
             }
-            if (list.isEmpty()) { JOptionPane.showMessageDialog(this, "请至少添加一条物料明细"); return; }
+            if (list.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "请至少添加一条物料明细");
+                return;
+            }
 
             Map<String, Object> p = new HashMap<>();
             p.put("ioType",   inR.isSelected() ? "I" : "O");
@@ -160,9 +205,9 @@ public class MultiInoutPanel extends JPanel {
         }
     }
 
-    private static JPanel panelOf(java.awt.Component... cs) {
+    private static JPanel panelOf(Component... cs) {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        for (var c : cs) p.add(c);
+        for (Component c : cs) p.add(c);
         return p;
     }
 }

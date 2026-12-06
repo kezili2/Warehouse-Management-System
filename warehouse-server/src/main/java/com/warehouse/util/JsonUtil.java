@@ -6,6 +6,8 @@ import java.io.PrintWriter;
 
 /** Servlet 公共方法：写 JSON 响应。内部消化 IOException，调用方无需再捕获。 */
 public class JsonUtil {
+    private JsonUtil() {}
+
     public static void write(HttpServletResponse resp, int status, Result r) {
         resp.setStatus(status);
         try (PrintWriter w = resp.getWriter()) {

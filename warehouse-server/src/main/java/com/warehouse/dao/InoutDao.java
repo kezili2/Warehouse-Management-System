@@ -3,9 +3,19 @@ package com.warehouse.dao;
 import com.warehouse.util.DBUtil;
 import com.warehouse.util.Result;
 
-import java.sql.*;
-import java.util.*;
+import java.sql.CallableStatement;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
+/** 进出仓 DAO：调用存储过程完成单/多物料进出仓，并提供记录与单据查询。 */
 public class InoutDao {
 
     /** 单物料进/出仓。type: I=进 O=出。 */
@@ -17,7 +27,7 @@ public class InoutDao {
             cs.setString(1, (String) p.get("billNo"));
             cs.setString(2, (String) p.get("matCode"));
             cs.setInt   (3, (Integer) p.get("qty"));
-            cs.setDate  (4, java.sql.Date.valueOf((String) p.get("opDate")));
+            cs.setDate  (4, Date.valueOf((String) p.get("opDate")));
             cs.setString(5, (String) p.get("operator"));
             cs.setString(6, (String) p.get("handler"));
             cs.setString(7, (String) p.get("remark"));
@@ -34,7 +44,7 @@ public class InoutDao {
             cs.setString(1, (String) p.get("billNo"));
             cs.setString(2, type);
             cs.setString(3, json);
-            cs.setDate  (4, java.sql.Date.valueOf((String) p.get("opDate")));
+            cs.setDate  (4, Date.valueOf((String) p.get("opDate")));
             cs.setString(5, (String) p.get("operator"));
             cs.setString(6, (String) p.get("handler"));
             cs.setString(7, (String) p.get("remark"));
@@ -43,7 +53,7 @@ public class InoutDao {
     }
 
     /** 生成新单号。type: I / O / MI / MO。 */
-    public String nextBillNo(String type, java.sql.Date date) throws Exception {
+    public String nextBillNo(String type, Date date) throws Exception {
         String prefix;
         switch (type) {
             case "I":  prefix = "I";  break;
@@ -52,7 +62,7 @@ public class InoutDao {
             case "MO": prefix = "MO"; break;
             default: throw new IllegalArgumentException("type 仅支持 I/O/MI/MO");
         }
-        String dateStr = new java.text.SimpleDateFormat("yyyyMMdd").format(date);
+        String dateStr = new SimpleDateFormat("yyyyMMdd").format(date);
         String like = prefix + dateStr + "%";
         String sql = "SELECT MAX(bill_no) FROM warehouse_inout WHERE bill_no LIKE ?";
         try (Connection c = DBUtil.getConnection();
@@ -74,11 +84,27 @@ public class InoutDao {
             "SELECT bill_no, io_type, mat_code, qty, op_date, operator, handler, remark " +
             "FROM warehouse_inout WHERE 1=1");
         List<Object> args = new ArrayList<>();
-        if (notEmpty(q.get("dateFrom"))) { sql.append(" AND op_date >= ?");   args.add(java.sql.Date.valueOf((String) q.get("dateFrom"))); }
-        if (notEmpty(q.get("dateTo")))   { sql.append(" AND op_date <= ?");   args.add(java.sql.Date.valueOf((String) q.get("dateTo"))); }
-        if (notEmpty(q.get("matCode")))  { sql.append(" AND mat_code = ?");   args.add(q.get("matCode")); }
-        if (notEmpty(q.get("operator"))) { sql.append(" AND operator = ?");   args.add(q.get("operator")); }
-        if (notEmpty(q.get("remark")))   { sql.append(" AND remark LIKE ?");  args.add("%" + q.get("remark") + "%"); }
+
+        if (notEmpty(q.get("dateFrom"))) {
+            sql.append(" AND op_date >= ?");
+            args.add(Date.valueOf((String) q.get("dateFrom")));
+        }
+        if (notEmpty(q.get("dateTo"))) {
+            sql.append(" AND op_date <= ?");
+            args.add(Date.valueOf((String) q.get("dateTo")));
+        }
+        if (notEmpty(q.get("matCode"))) {
+            sql.append(" AND mat_code = ?");
+            args.add(q.get("matCode"));
+        }
+        if (notEmpty(q.get("operator"))) {
+            sql.append(" AND operator = ?");
+            args.add(q.get("operator"));
+        }
+        if (notEmpty(q.get("remark"))) {
+            sql.append(" AND remark LIKE ?");
+            args.add("%" + q.get("remark") + "%");
+        }
         sql.append(" ORDER BY op_date DESC, bill_no, mat_code");
 
         try (Connection c = DBUtil.getConnection();
@@ -112,16 +138,13 @@ public class InoutDao {
             try (PreparedStatement ps = c.prepareStatement(headSql)) {
                 ps.setString(1, billNo);
                 try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        out.put("billNo",   rs.getString(1));
-                        out.put("ioType",   rs.getString(2));
-                        out.put("opDate",   rs.getDate(3).toString());
-                        out.put("operator", rs.getString(4));
-                        out.put("handler",  rs.getString(5));
-                        out.put("remark",   rs.getString(6));
-                    } else {
-                        return null;
-                    }
+                    if (!rs.next()) return null;
+                    out.put("billNo",   rs.getString(1));
+                    out.put("ioType",   rs.getString(2));
+                    out.put("opDate",   rs.getDate(3).toString());
+                    out.put("operator", rs.getString(4));
+                    out.put("handler",  rs.getString(5));
+                    out.put("remark",   rs.getString(6));
                 }
             }
             List<Map<String, Object>> items = new ArrayList<>();
@@ -151,7 +174,7 @@ public class InoutDao {
                 int code = rs.getInt(1);
                 String flag = rs.getString(2);
                 String msg  = rs.getString(3);
-                return "OK".equals(flag) ? Result.ok(msg) : Result.err(code, msg);
+                return Result.FLAG_OK.equals(flag) ? Result.ok(msg) : Result.err(code, msg);
             }
             return Result.err("存储过程无返回结果");
         } catch (SQLException e) {
@@ -162,6 +185,7 @@ public class InoutDao {
         }
     }
 
+    /** 把明细列表拼成存储过程 JSON_TABLE 需要的 [{"matCode":..,"qty":..}] 文本。 */
     private static String toJsonArray(List<Map<String, Object>> items) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < items.size(); i++) {
@@ -178,14 +202,14 @@ public class InoutDao {
         try (ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Map<String, Object> m = new LinkedHashMap<>();
-                m.put("billNo",  rs.getString(1));
-                m.put("ioType",  rs.getString(2));
-                m.put("matCode", rs.getString(3));
-                m.put("qty",     rs.getInt(4));
-                m.put("opDate",  rs.getDate(5).toString());
-                m.put("operator",rs.getString(6));
-                m.put("handler", rs.getString(7));
-                m.put("remark",  rs.getString(8));
+                m.put("billNo",   rs.getString(1));
+                m.put("ioType",   rs.getString(2));
+                m.put("matCode",  rs.getString(3));
+                m.put("qty",      rs.getInt(4));
+                m.put("opDate",   rs.getDate(5).toString());
+                m.put("operator", rs.getString(6));
+                m.put("handler",  rs.getString(7));
+                m.put("remark",   rs.getString(8));
                 out.add(m);
             }
         }

@@ -5,7 +5,9 @@ import com.warehouse.util.AuthFilter;
 import com.warehouse.util.JsonUtil;
 import com.warehouse.util.Result;
 
-import javax.servlet.http.*;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Map;
 
@@ -20,13 +22,15 @@ import java.util.Map;
  * 非管理员返回 403；身份一律取 AuthFilter 从令牌解析出的结果。
  */
 public class UsersServlet extends HttpServlet {
+    private static final String PATH_MANAGE = "manage";
+
     private final UserService service = new UserService();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
             String path = trimPath(req.getPathInfo());
-            if (path.equals("manage")) {
+            if (path.equals(PATH_MANAGE)) {
                 if (!AuthFilter.requireAdmin(req, resp)) return;   // 查询用户档案：仅管理员
                 JsonUtil.write(resp, 200, service.listForManage(req.getParameter("q")));
             } else if (path.isEmpty()) {
@@ -63,6 +67,7 @@ public class UsersServlet extends HttpServlet {
         }
     }
 
+    /** 去掉 pathInfo 首尾的斜杠；null 视为空串。 */
     private static String trimPath(String p) {
         if (p == null) return "";
         if (p.startsWith("/")) p = p.substring(1);

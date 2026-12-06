@@ -1,12 +1,31 @@
 package com.warehouse.client.ui;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Color;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.Window;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
 /** 日期选择控件：只读输入框 + "选"按钮，点击弹出月历点选日期。 */
 public class DatePickerField extends JPanel {
+    private static final String[] WEEK_HEADERS = {"日", "一", "二", "三", "四", "五", "六"};
+    private static final Color HEADER_COLOR = new Color(120, 120, 120);
+    private static final int YEAR_RANGE_BACK = 20;
+    private static final int YEAR_RANGE_FORWARD = 10;
+
     private LocalDate date;
     private final JTextField text = new JTextField(10);
     private Runnable onDateChanged;
@@ -62,8 +81,8 @@ public class DatePickerField extends JPanel {
             JButton next = new JButton("下月");
             prev.setMargin(new Insets(1, 8, 1, 8));
             next.setMargin(new Insets(1, 8, 1, 8));
-            prev.addActionListener(e -> { shown = shown.minusMonths(1); syncSelectors(); refresh(); });
-            next.addActionListener(e -> { shown = shown.plusMonths(1); syncSelectors(); refresh(); });
+            prev.addActionListener(e -> shiftMonth(-1));
+            next.addActionListener(e -> shiftMonth(1));
             nav.add(prev, BorderLayout.WEST);
             nav.add(buildSelectors(), BorderLayout.CENTER);
             nav.add(next, BorderLayout.EAST);
@@ -80,7 +99,9 @@ public class DatePickerField extends JPanel {
         /** 顶部中间的"年份 + 月份"下拉选择器。 */
         private JPanel buildSelectors() {
             int nowYear = LocalDate.now().getYear();
-            for (int y = nowYear - 20; y <= nowYear + 10; y++) yearBox.addItem(y);
+            for (int y = nowYear - YEAR_RANGE_BACK; y <= nowYear + YEAR_RANGE_FORWARD; y++) {
+                yearBox.addItem(y);
+            }
             for (int m = 1; m <= 12; m++) monthBox.addItem(m);
             yearBox.addActionListener(e -> {
                 if (syncing) return;
@@ -100,6 +121,13 @@ public class DatePickerField extends JPanel {
             return sel;
         }
 
+        /** 翻月按钮：按 ±months 调整 shown 后同步下拉框并重绘日历。 */
+        private void shiftMonth(int months) {
+            shown = shown.plusMonths(months);
+            syncSelectors();
+            refresh();
+        }
+
         /** 翻月按钮联动后，让下拉框显示 shown 对应的年月。 */
         private void syncSelectors() {
             syncing = true;
@@ -110,9 +138,9 @@ public class DatePickerField extends JPanel {
 
         private void refresh() {
             days.removeAll();
-            for (String w : new String[]{"日", "一", "二", "三", "四", "五", "六"}) {
+            for (String w : WEEK_HEADERS) {
                 JLabel h = new JLabel(w, SwingConstants.CENTER);
-                h.setForeground(new Color(120, 120, 120));
+                h.setForeground(HEADER_COLOR);
                 days.add(h);
             }
             // 该月 1 号前面补空格（周日在第一列）

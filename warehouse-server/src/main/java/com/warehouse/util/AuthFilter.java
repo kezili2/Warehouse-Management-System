@@ -22,6 +22,9 @@ public class AuthFilter implements Filter {
     public static final String ATTR_IDENTITY = "auth.identity";
     public static final String ATTR_TOKEN    = "auth.token";
 
+    private static final String PATH_LOGIN    = "/api/login";
+    private static final String PATH_REGISTER = "/api/register";
+
     @Override
     public void init(FilterConfig cfg) {}
 
@@ -40,7 +43,7 @@ public class AuthFilter implements Filter {
 
         // 登录 / 注册不能要求令牌，否则用户永远拿不到第一个令牌
         // 注册接口的安全边界在 UserService：角色写死 USER，不接受客户端自报 role
-        if (path.equals("/api/login") || path.equals("/api/register")) {
+        if (PATH_LOGIN.equals(path) || PATH_REGISTER.equals(path)) {
             chain.doFilter(request, response);
             return;
         }

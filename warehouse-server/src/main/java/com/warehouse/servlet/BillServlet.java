@@ -6,7 +6,9 @@ import com.warehouse.util.AuthStore;
 import com.warehouse.util.JsonUtil;
 import com.warehouse.util.Result;
 
-import javax.servlet.http.*;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
@@ -17,17 +19,15 @@ import java.io.IOException;
  * 明细同样按角色隔离：ADMIN 可查任意单据，USER 只能查本人开具的单据。
  */
 public class BillServlet extends HttpServlet {
+    private static final String PATH_NEXT = "next";
+
     private final InoutService service = new InoutService();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
-            String path = req.getPathInfo();
-            if (path == null) path = "";
-            if (path.startsWith("/")) path = path.substring(1);
-            if (path.endsWith("/"))   path = path.substring(0, path.length() - 1);
-
-            if (path.equals("next")) {
+            String path = trimPath(req.getPathInfo());
+            if (path.equals(PATH_NEXT)) {
                 String type = req.getParameter("type");
                 String date = req.getParameter("date");
                 JsonUtil.write(resp, 200, service.nextBillNo(type, date));
@@ -53,5 +53,13 @@ public class BillServlet extends HttpServlet {
         } catch (Exception e) {
             JsonUtil.write(resp, 500, Result.err("服务器异常：" + e.getMessage()));
         }
+    }
+
+    /** 去掉 pathInfo 首尾的斜杠；null 视为空串。 */
+    private static String trimPath(String p) {
+        if (p == null) return "";
+        if (p.startsWith("/")) p = p.substring(1);
+        if (p.endsWith("/"))   p = p.substring(0, p.length() - 1);
+        return p;
     }
 }

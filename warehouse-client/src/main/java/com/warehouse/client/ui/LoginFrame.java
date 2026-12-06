@@ -3,12 +3,25 @@ package com.warehouse.client.ui;
 import com.warehouse.client.net.ApiClient;
 import com.warehouse.client.net.Session;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.util.Map;
 
 /** 登录窗口：登录 + 注册新用户（自助注册只能得到操作员账号）。 */
 public class LoginFrame extends JFrame {
+    private static final Color ERROR_COLOR = new Color(0xA3, 0x2D, 0x2D);
+    private static final Color SUCCESS_COLOR = new Color(0x1B, 0x6B, 0x2F);
+
     private final JTextField     userF   = new JTextField("admin");
     private final JPasswordField passF   = new JPasswordField("admin");
     private final JTextField     serverF = new JTextField("http://localhost:8080/warehouse");
@@ -38,7 +51,7 @@ public class LoginFrame extends JFrame {
         form.add(btnPanel);
         add(form, BorderLayout.CENTER);
 
-        status.setForeground(new Color(0xA3, 0x2D, 0x2D));
+        status.setForeground(ERROR_COLOR);
         status.setHorizontalAlignment(SwingConstants.CENTER);
         add(status, BorderLayout.SOUTH);
 
@@ -57,13 +70,13 @@ public class LoginFrame extends JFrame {
         if (u != null) {
             userF.setText(u);
             passF.setText("");
-            status.setForeground(new Color(0x1B, 0x6B, 0x2F));
+            status.setForeground(SUCCESS_COLOR);
             status.setText("注册成功，请输入密码登录（操作员权限）");
         }
     }
 
     private void doLogin() {
-        status.setForeground(new Color(0xA3, 0x2D, 0x2D));
+        status.setForeground(ERROR_COLOR);
         status.setText("登录中...");
         Session.get().setServerUrl(serverF.getText().trim());
         try {
