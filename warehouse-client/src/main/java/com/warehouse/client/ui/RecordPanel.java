@@ -17,11 +17,8 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.time.LocalDate;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
-/** 进出仓记录查询：独立 Tab，与三大功能并列。
- *  可见范围由服务端按角色强制：ADMIN 全部人员，USER 仅本人。 */
 public class RecordPanel extends JPanel {
     private final ApiClient api = new ApiClient();
     private final boolean canViewAll = Session.get().isAdmin();
@@ -29,19 +26,20 @@ public class RecordPanel extends JPanel {
     private final DatePickerField fromF = new DatePickerField(LocalDate.now().withDayOfMonth(1));
     private final DatePickerField toF   = new DatePickerField(LocalDate.now());
     private final JComboBox<String> matF = new JComboBox<>();
-    private final JComboBox<String> opF  = new JComboBox<>();   // 管理员按人员筛选
+    private final JComboBox<String> opF  = new JComboBox<>();
     private final JTextField rkF   = new JTextField(12);
 
     private final DefaultTableModel model = new DefaultTableModel(
             new Object[]{"单号", "类型", "物料", "数量", "日期", "操作人员", "经手人", "备注"}, 0) {
+        // 禁止编辑，r行c列
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
 
+    // 构建记录查询界面
     public RecordPanel() {
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-        // 顶部：查询条件 + 数据范围提示
         JPanel q = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
         q.setBorder(BorderFactory.createTitledBorder("查询条件"));
         JButton qBtn = new JButton("查询");
@@ -53,7 +51,7 @@ public class RecordPanel extends JPanel {
         q.add(matF);
         if (canViewAll) {
             q.add(new JLabel("操作人员"));
-            q.add(opF);   // 仅管理员可按人员筛选
+            q.add(opF);
         }
         q.add(new JLabel("备注"));
         q.add(rkF);
@@ -70,62 +68,28 @@ public class RecordPanel extends JPanel {
         top.add(scopeTip, BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
 
-        // 中部：结果表格
         JScrollPane sp = new JScrollPane(new JTable(model));
         sp.setBorder(BorderFactory.createTitledBorder("查询结果"));
         add(sp, BorderLayout.CENTER);
 
-        // 初始化
         matF.setEditable(true);
-        loadMaterials();
+        UiSupport.reloadMaterials(api, true, matF);
         if (canViewAll) {
             opF.setEditable(false);
-            loadUsers();
+            UiSupport.reloadUsers(api, true, opF);
         }
 
-        // 事件
         qBtn.addActionListener(e -> reload(false));
-        // 面板首次显示时静默查一遍当月记录（构造期不要弹窗，否则登录后会误以为报错）
         reload(true);
     }
 
-    /** 切到本 Tab 时由 MainFrame 调用：重新拉取物料（及管理员的人员）下拉，保留当前选择。 */
+    // 刷新物料与人员下拉
     public void refreshOptions() {
-        loadMaterials();
-        if (canViewAll) loadUsers();
+        UiSupport.reloadMaterials(api, true, matF);
+        if (canViewAll) UiSupport.reloadUsers(api, true, opF);
     }
 
-    private void loadMaterials() {
-        try {
-            List<Map<String, Object>> data = api.searchMaterials(null);
-            String selected = (String) matF.getSelectedItem();
-            matF.removeAllItems();
-            matF.addItem("");
-            for (Map<String, Object> m : data) {
-                matF.addItem(m.get("matCode") + " - " + m.get("matName"));
-            }
-            if (selected != null) matF.setSelectedItem(selected);
-        } catch (Exception ignored) {
-            // 物料下拉加载失败时保留已有选项，不阻断查询
-        }
-    }
-
-    /** 管理员专用：加载人员下拉，空项表示「全部人员」。 */
-    private void loadUsers() {
-        try {
-            List<Map<String, Object>> data = api.listUsers();
-            String selected = (String) opF.getSelectedItem();
-            opF.removeAllItems();
-            opF.addItem("");
-            for (Map<String, Object> u : data) {
-                opF.addItem(u.get("userCode") + " - " + u.get("realName"));
-            }
-            if (selected != null) opF.setSelectedItem(selected);
-        } catch (Exception ignored) {
-            // 人员下拉加载失败时保留已有选项，不阻断查询
-        }
-    }
-
+    // 查记录，silent控制空结果弹窗
     private void reload(boolean silentOnEmpty) {
         try {
             Object matSel = matF.getSelectedItem();
@@ -137,8 +101,6 @@ public class RecordPanel extends JPanel {
             p.put("dateTo",   toF.getText().trim());
             p.put("matCode",  mat.trim());
             p.put("remark",   rkF.getText().trim());
-            // 只有管理员传 operator（按人员筛选）；操作员不传，
-            // 由服务端无条件锁定为本人，客户端无法篡改越权。
             if (canViewAll) {
                 Object opSel = opF.getSelectedItem();
                 String op = opSel == null ? "" : opSel.toString();

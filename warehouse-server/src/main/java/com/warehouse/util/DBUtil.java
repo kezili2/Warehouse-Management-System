@@ -6,11 +6,6 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-/**
- * 数据库工具：极简实现，每次获取一个新连接。
- * 连接、语句、结果集统一由各 DAO 用 try-with-resources 关闭。
- * 报告里可写"可替换为 HikariCP / Druid 以提升并发性能"。
- */
 public class DBUtil {
     private static String driver;
     private static String url;
@@ -32,6 +27,7 @@ public class DBUtil {
         }
     }
 
+    // 获取新数据库连接
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(url, user, pwd);
     }

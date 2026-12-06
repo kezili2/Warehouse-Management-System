@@ -17,7 +17,6 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.Map;
 
-/** 登录窗口：登录 + 注册新用户（自助注册只能得到操作员账号）。 */
 public class LoginFrame extends JFrame {
     private static final Color ERROR_COLOR = new Color(0xA3, 0x2D, 0x2D);
     private static final Color SUCCESS_COLOR = new Color(0x1B, 0x6B, 0x2F);
@@ -27,6 +26,7 @@ public class LoginFrame extends JFrame {
     private final JTextField     serverF = new JTextField("http://localhost:8080/warehouse");
     private final JLabel         status  = new JLabel(" ");
 
+    // 构建登录窗口
     public LoginFrame() {
         setTitle("仓库管理系统 — 登录");
         setSize(400, 240);
@@ -60,12 +60,12 @@ public class LoginFrame extends JFrame {
         getRootPane().setDefaultButton(loginBtn);
     }
 
-    /** 打开注册对话框（模态）；成功后回填登录名，方便直接输密码登录。 */
+    // 打开注册框并回填登录名
     private void openRegister() {
         String url = serverF.getText().trim();
         Session.get().setServerUrl(url);
         RegisterDialog d = new RegisterDialog(this, url);
-        d.setVisible(true);                       // 模态，关闭后才继续
+        d.setVisible(true);
         String u = d.getRegisteredName();
         if (u != null) {
             userF.setText(u);
@@ -75,6 +75,7 @@ public class LoginFrame extends JFrame {
         }
     }
 
+    // 校验登录并进入主窗口
     private void doLogin() {
         status.setForeground(ERROR_COLOR);
         status.setText("登录中...");

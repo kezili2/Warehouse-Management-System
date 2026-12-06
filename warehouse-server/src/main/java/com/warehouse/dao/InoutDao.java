@@ -15,10 +15,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 进出仓 DAO：调用存储过程完成单/多物料进出仓，并提供记录与单据查询。 */
 public class InoutDao {
 
-    /** 单物料进/出仓。type: I=进 O=出。 */
+    // 单物料进出，type类型p单据
     public Result callSingle(String type, Map<String, Object> p) throws Exception {
         String sp = "I".equals(type) ? "CALL warehouse_sp_in(?,?,?,?,?,?,?)"
                                      : "CALL warehouse_sp_out(?,?,?,?,?,?,?)";
@@ -35,7 +34,7 @@ public class InoutDao {
         }
     }
 
-    /** 多物料进/出仓。type: I=进 O=出。items 为 List<Map{ matCode, qty }>。 */
+    // 多物料进出，参数含类型明细
     public Result callMulti(String type, Map<String, Object> p, List<Map<String, Object>> items) throws Exception {
         String json = toJsonArray(items);
         try (Connection c = DBUtil.getConnection();
@@ -52,7 +51,7 @@ public class InoutDao {
         }
     }
 
-    /** 生成新单号。type: I / O / MI / MO。 */
+    // 生成单号，type类型date日期
     public String nextBillNo(String type, Date date) throws Exception {
         String prefix;
         switch (type) {
@@ -78,7 +77,7 @@ public class InoutDao {
         }
     }
 
-    /** 进出仓记录查询（所有条件可选）。 */
+    // 查记录，q为查询条件
     public List<Map<String, Object>> searchRecords(Map<String, Object> q) throws Exception {
         StringBuilder sql = new StringBuilder(
             "SELECT bill_no, io_type, mat_code, qty, op_date, operator, handler, remark " +
@@ -114,7 +113,7 @@ public class InoutDao {
         }
     }
 
-    /** 单据归属的操作人员代码；单据不存在返回 null（用于按角色做数据隔离）。 */
+    // 查单据归属，billNo为单号
     public String getBillOperator(String billNo) throws Exception {
         String sql = "SELECT DISTINCT operator FROM warehouse_inout WHERE bill_no=?";
         try (Connection c = DBUtil.getConnection();
@@ -126,7 +125,7 @@ public class InoutDao {
         }
     }
 
-    /** 按单号查明细（含单头 + 物料列表）。 */
+    // 查单据明细，billNo为单号
     public Map<String, Object> getBillDetail(String billNo) throws Exception {
         String headSql = "SELECT DISTINCT bill_no, io_type, op_date, operator, handler, remark " +
                          "FROM warehouse_inout WHERE bill_no=?";
@@ -165,9 +164,10 @@ public class InoutDao {
         }
     }
 
-    // ---------- 私有辅助 ----------
+    // 判非空，o为值
     private static boolean notEmpty(Object o) { return o != null && !o.toString().isEmpty(); }
 
+    // 读存储过程结果，cs为语句
     private static Result readProcResult(CallableStatement cs) throws SQLException {
         try (ResultSet rs = cs.executeQuery()) {
             if (rs.next()) {
@@ -178,14 +178,13 @@ public class InoutDao {
             }
             return Result.err("存储过程无返回结果");
         } catch (SQLException e) {
-            // 存储过程 SIGNAL 抛出的异常，把 message_text 透传给前端
             String m = e.getMessage();
             if (m != null && m.contains("\n")) m = m.substring(m.lastIndexOf("\n") + 1).trim();
             return Result.err(m == null ? "数据库异常" : m);
         }
     }
 
-    /** 把明细列表拼成存储过程 JSON_TABLE 需要的 [{"matCode":..,"qty":..}] 文本。 */
+    // 明细转JSON，items为列表
     private static String toJsonArray(List<Map<String, Object>> items) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < items.size(); i++) {
@@ -197,6 +196,7 @@ public class InoutDao {
         return sb.append("]").toString();
     }
 
+    // 记录集转列表，ps为语句
     private static List<Map<String, Object>> recordRows(PreparedStatement ps) throws SQLException {
         List<Map<String, Object>> out = new ArrayList<>();
         try (ResultSet rs = ps.executeQuery()) {

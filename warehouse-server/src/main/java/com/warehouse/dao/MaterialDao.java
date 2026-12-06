@@ -13,10 +13,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 物料档案 DAO：增删改查 + 代码自动生成。 */
 public class MaterialDao {
 
-    /** 模糊查询（代码/名称/规格），q 为空时返回全部。 */
+    // 模糊查物料，q为关键词
     public List<Map<String, Object>> search(String q) throws Exception {
         String sql = "SELECT mat_code, mat_name, spec, unit, stock, remark " +
                      "FROM warehouse_material " +
@@ -32,6 +31,7 @@ public class MaterialDao {
         }
     }
 
+    // 按码查物料，code为代码
     public Map<String, Object> findByCode(String code) throws Exception {
         String sql = "SELECT mat_code, mat_name, spec, unit, stock, remark " +
                      "FROM warehouse_material WHERE mat_code=?";
@@ -43,7 +43,7 @@ public class MaterialDao {
         }
     }
 
-    /** 客户端 matCode 为空时调用此方法生成下一个代码：M+yyyyMMdd+3位流水。 */
+    // 生成下一个物料代码
     public String nextCode() throws Exception {
         String prefix = "M" + new SimpleDateFormat("yyyyMMdd").format(new Date());
         String sql = "SELECT MAX(mat_code) FROM warehouse_material WHERE mat_code LIKE CONCAT(?, '%')";
@@ -60,6 +60,7 @@ public class MaterialDao {
         }
     }
 
+    // 插入物料，m为字段
     public void insert(Map<String, Object> m) throws Exception {
         String sql = "INSERT INTO warehouse_material(mat_code,mat_name,spec,unit,stock,remark) " +
                      "VALUES(?,?,?,?,?,?)";
@@ -75,6 +76,7 @@ public class MaterialDao {
         }
     }
 
+    // 更新物料，code码m新值
     public void update(String code, Map<String, Object> m) throws Exception {
         String sql = "UPDATE warehouse_material SET mat_name=?, spec=?, unit=?, stock=?, remark=? " +
                      "WHERE mat_code=?";
@@ -90,6 +92,7 @@ public class MaterialDao {
         }
     }
 
+    // 删除物料，code为代码
     public void delete(String code) throws Exception {
         String sql = "DELETE FROM warehouse_material WHERE mat_code=?";
         try (Connection c = DBUtil.getConnection();
@@ -99,6 +102,7 @@ public class MaterialDao {
         }
     }
 
+    // 结果集转列表，ps为语句
     private List<Map<String, Object>> rows(PreparedStatement ps) throws SQLException {
         List<Map<String, Object>> out = new ArrayList<>();
         try (ResultSet rs = ps.executeQuery()) {

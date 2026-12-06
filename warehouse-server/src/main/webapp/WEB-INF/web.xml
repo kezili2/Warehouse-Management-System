@@ -2,7 +2,6 @@
 <web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee"
          version="4.0">
 
-  <!-- 字符过滤器：所有请求与响应统一 UTF-8 -->
   <filter>
     <filter-name>charset</filter-name>
     <filter-class>com.warehouse.util.CharsetFilter</filter-class>
@@ -12,7 +11,6 @@
     <url-pattern>/api/*</url-pattern>
   </filter-mapping>
 
-  <!-- 统一鉴权：登录 / 注册接口放行，其余 /api/* 必须携带 X-Auth-Token -->
   <filter>
     <filter-name>auth</filter-name>
     <filter-class>com.warehouse.util.AuthFilter</filter-class>
@@ -31,7 +29,6 @@
     <url-pattern>/api/login</url-pattern>
   </servlet-mapping>
 
-  <!-- 登录界面自助注册：匿名可调用，角色由服务端写死 USER -->
   <servlet>
     <servlet-name>RegisterServlet</servlet-name>
     <servlet-class>com.warehouse.servlet.RegisterServlet</servlet-class>
@@ -41,7 +38,6 @@
     <url-pattern>/api/register</url-pattern>
   </servlet-mapping>
 
-  <!-- 退出登录：需有效令牌，撤销服务端会话（不放白名单） -->
   <servlet>
     <servlet-name>LogoutServlet</servlet-name>
     <servlet-class>com.warehouse.servlet.LogoutServlet</servlet-class>

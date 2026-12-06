@@ -4,37 +4,23 @@ import com.warehouse.service.UserService;
 import com.warehouse.util.JsonUtil;
 import com.warehouse.util.Result;
 
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.Map;
 
-/** POST /api/login */
-public class LoginServlet extends HttpServlet {
+public class LoginServlet extends ApiServlet {
     private final UserService service = new UserService();
 
+    // 处理登录，参数含请求响应
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        try {
-            String body = readBody(req);
-            Map<String, Object> m = Result.parse(body);
+        handle(resp, () -> {
+            Map<String, Object> m = readJson(req);
             String username = (String) m.get("username");
             String password = (String) m.get("password");
             Result r = service.login(username, password);
             JsonUtil.write(resp, 200, r);
-        } catch (Exception e) {
-            JsonUtil.write(resp, 500, Result.err("服务器异常：" + e.getMessage()));
-        }
-    }
-
-    /** 读取请求体文本，供本类及其他 Servlet 复用。 */
-    static String readBody(HttpServletRequest req) throws IOException {
-        BufferedReader br = req.getReader();
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = br.readLine()) != null) sb.append(line);
-        return sb.toString();
+        });
     }
 }

@@ -10,8 +10,8 @@ import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridLayout;
 
-/** 关于窗口：显示作者姓名 + 家庭住址（题目评分点要求）。 */
 public class AboutDialog extends JDialog {
+    // 关于窗口，owner为父窗口
     public AboutDialog(Frame owner) {
         super(owner, "关于", true);
         setSize(360, 220);

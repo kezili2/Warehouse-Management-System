@@ -7,13 +7,11 @@
   <packaging>jar</packaging>
 
   <properties>
-    <!-- 源码使用了 var（Java 10+）和 Map.of（Java 9+），编译级别必须是 11 及以上 -->
     <maven.compiler.release>11</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
   <dependencies>
-    <!-- JSON -->
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
@@ -33,7 +31,6 @@
             <phase>package</phase>
             <goals><goal>shade</goal></goals>
             <configuration>
-              <!-- 不生成 dependency-reduced-pom.xml：它只是 shade 的中间产物，无需入库 -->
               <createDependencyReducedPom>false</createDependencyReducedPom>
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">

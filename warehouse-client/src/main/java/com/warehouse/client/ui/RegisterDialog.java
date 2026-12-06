@@ -19,12 +19,6 @@ import java.awt.GridLayout;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * 登录界面的「注册」对话框：匿名自助开通一个普通操作员账号。
- *
- * 只收集业务字段（登录名 / 密码 / 确认密码 / 姓名 / 住址），
- * 不提供角色选择——角色由服务端写死 USER，避免自助提权。
- */
 public class RegisterDialog extends JDialog {
     private static final int MIN_PASSWORD_LENGTH = 6;
     private static final Color ERROR_COLOR = new Color(0xA3, 0x2D, 0x2D);
@@ -38,6 +32,7 @@ public class RegisterDialog extends JDialog {
     private final ApiClient      api;
     private String registeredName = null;
 
+    // 注册框，owner父窗url服务地址
     public RegisterDialog(Frame owner, String serverUrl) {
         super(owner, "新用户注册", true);
         this.api = new ApiClient(serverUrl);
@@ -79,6 +74,7 @@ public class RegisterDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    // 校验并提交注册信息
     private void doRegister() {
         String u = userF.getText().trim();
         String p = new String(passF.getPassword());
@@ -122,7 +118,7 @@ public class RegisterDialog extends JDialog {
         }
     }
 
-    /** 注册成功时返回登录名，供登录窗口回填；未成功返回 null。 */
+    // 取注册成功的登录名
     public String getRegisteredName() {
         return registeredName;
     }

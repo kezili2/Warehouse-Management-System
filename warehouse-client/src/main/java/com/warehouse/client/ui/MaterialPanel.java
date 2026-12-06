@@ -20,17 +20,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 子系统1：物料档案管理（增删改查 + 模糊查询）。 */
 public class MaterialPanel extends JPanel {
     private static final Color READONLY_COLOR = new Color(0xA3, 0x2D, 0x2D);
 
     private final ApiClient api = new ApiClient();
-    /** 是否有物料档案写权限（仅界面控制，服务端仍独立校验）。 */
     private final boolean canWrite = Session.get().isAdmin();
 
     private final JTextField  qF       = new JTextField(20);
     private final DefaultTableModel model = new DefaultTableModel(
             new Object[]{"代码", "名称", "规格", "单位", "库存", "备注"}, 0) {
+        // 禁止编辑，r行c列
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
     private final JTable table = new JTable(model);
@@ -43,11 +42,11 @@ public class MaterialPanel extends JPanel {
     private final JTextField stockF = new JTextField(6);
     private final JTextField remarkF = new JTextField(20);
 
+    // 构建物料档案界面
     public MaterialPanel() {
         setLayout(new BorderLayout(5, 5));
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-        // 顶部：搜索
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
         top.add(new JLabel("模糊查询："));
         top.add(qF);
@@ -71,12 +70,10 @@ public class MaterialPanel extends JPanel {
         }
         add(top, BorderLayout.NORTH);
 
-        // 中部：表格
         table.setRowHeight(22);
         table.getSelectionModel().addListSelectionListener(e -> fillFormFromTable());
         add(new JScrollPane(table), BorderLayout.CENTER);
 
-        // 底部：表单
         JPanel form = new JPanel(new FlowLayout(FlowLayout.LEFT));
         form.setBorder(BorderFactory.createTitledBorder("物料信息"));
         form.add(new JLabel("代码"));   form.add(codeF);
@@ -87,7 +84,7 @@ public class MaterialPanel extends JPanel {
         form.add(new JLabel("备注"));   form.add(remarkF);
         add(form, BorderLayout.SOUTH);
 
-        unitF.setEditable(true);  // 题目要求：计量单位下拉 + 可手动输入
+        unitF.setEditable(true);
         if (!canWrite) {
             codeF.setEditable(false);
             nameF.setEditable(false);
@@ -97,7 +94,6 @@ public class MaterialPanel extends JPanel {
             unitF.setEnabled(false);
         }
 
-        // 事件
         searchBtn.addActionListener(e -> reload());
         addBtn.addActionListener(e -> doAdd());
         updateBtn.addActionListener(e -> doUpdate());
@@ -107,6 +103,7 @@ public class MaterialPanel extends JPanel {
         reload();
     }
 
+    // 按条件重载物料表格
     private void reload() {
         try {
             List<Map<String, Object>> data = api.searchMaterials(qF.getText().trim());
@@ -121,6 +118,7 @@ public class MaterialPanel extends JPanel {
         }
     }
 
+    // 选中行回填表单
     private void fillFormFromTable() {
         int r = table.getSelectedRow();
         if (r < 0) return;
@@ -130,9 +128,10 @@ public class MaterialPanel extends JPanel {
         unitF.setSelectedItem(model.getValueAt(r, 3));
         stockF.setText(String.valueOf(model.getValueAt(r, 4)));
         remarkF.setText(String.valueOf(model.getValueAt(r, 5)));
-        codeF.setEditable(false);  // 修改时不能改代码
+        codeF.setEditable(false);
     }
 
+    // 清空表单
     private void clearForm() {
         codeF.setText("");
         nameF.setText("");
@@ -144,6 +143,7 @@ public class MaterialPanel extends JPanel {
         table.clearSelection();
     }
 
+    // 新增物料
     private void doAdd() {
         if (!canWrite) {
             JOptionPane.showMessageDialog(this, "当前角色为操作员，物料档案只读");
@@ -167,6 +167,7 @@ public class MaterialPanel extends JPanel {
         }
     }
 
+    // 修改物料
     private void doUpdate() {
         if (!canWrite) {
             JOptionPane.showMessageDialog(this, "当前角色为操作员，物料档案只读");
@@ -192,6 +193,7 @@ public class MaterialPanel extends JPanel {
         }
     }
 
+    // 删除物料
     private void doDelete() {
         if (!canWrite) {
             JOptionPane.showMessageDialog(this, "当前角色为操作员，物料档案只读");

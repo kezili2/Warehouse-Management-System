@@ -19,7 +19,6 @@ import java.awt.Window;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
-/** 日期选择控件：只读输入框 + "选"按钮，点击弹出月历点选日期。 */
 public class DatePickerField extends JPanel {
     private static final String[] WEEK_HEADERS = {"日", "一", "二", "三", "四", "五", "六"};
     private static final Color HEADER_COLOR = new Color(120, 120, 120);
@@ -30,9 +29,10 @@ public class DatePickerField extends JPanel {
     private final JTextField text = new JTextField(10);
     private Runnable onDateChanged;
 
-    /** 用户选定新日期后回调（用于自动重取单号）。 */
+    // 设日期变更回调，r为回调
     public void setOnDateChanged(Runnable r) { this.onDateChanged = r; }
 
+    // 构造日期控件，init为初值
     public DatePickerField(LocalDate init) {
         super(new FlowLayout(FlowLayout.LEFT, 2, 0));
         setOpaque(false);
@@ -46,11 +46,12 @@ public class DatePickerField extends JPanel {
         add(pick);
     }
 
-    /** 兼容原 JTextField 的 getText 用法，返回 yyyy-MM-dd 或空串。 */
+    // 取日期文本
     public String getText() {
         return date == null ? "" : date.toString();
     }
 
+    // 弹出月历选择日期
     private void showCalendar() {
         Window owner = SwingUtilities.getWindowAncestor(this);
         LocalDate picked = new CalDialog(owner, date == null ? LocalDate.now() : date).pick();
@@ -61,7 +62,6 @@ public class DatePickerField extends JPanel {
         }
     }
 
-    /** 月历弹窗：可前后翻月，也可直接选年、选月，点某天即选中并关闭。 */
     private static class CalDialog extends JDialog {
         private LocalDate result;
         private YearMonth shown;
@@ -70,6 +70,7 @@ public class DatePickerField extends JPanel {
         private final JComboBox<Integer> monthBox = new JComboBox<>();
         private boolean syncing = false;
 
+        // 月历弹窗，owner父窗init初值
         CalDialog(Window owner, LocalDate init) {
             super(owner, "选择日期", ModalityType.APPLICATION_MODAL);
             shown = YearMonth.from(init);
@@ -96,7 +97,7 @@ public class DatePickerField extends JPanel {
             setVisible(true);
         }
 
-        /** 顶部中间的"年份 + 月份"下拉选择器。 */
+        // 构建年月下拉选择器
         private JPanel buildSelectors() {
             int nowYear = LocalDate.now().getYear();
             for (int y = nowYear - YEAR_RANGE_BACK; y <= nowYear + YEAR_RANGE_FORWARD; y++) {
@@ -121,14 +122,14 @@ public class DatePickerField extends JPanel {
             return sel;
         }
 
-        /** 翻月按钮：按 ±months 调整 shown 后同步下拉框并重绘日历。 */
+        // 翻月，months为月偏移
         private void shiftMonth(int months) {
             shown = shown.plusMonths(months);
             syncSelectors();
             refresh();
         }
 
-        /** 翻月按钮联动后，让下拉框显示 shown 对应的年月。 */
+        // 同步下拉框与当前年月
         private void syncSelectors() {
             syncing = true;
             yearBox.setSelectedItem(shown.getYear());
@@ -136,6 +137,7 @@ public class DatePickerField extends JPanel {
             syncing = false;
         }
 
+        // 重绘当月日历格子
         private void refresh() {
             days.removeAll();
             for (String w : WEEK_HEADERS) {
@@ -143,7 +145,6 @@ public class DatePickerField extends JPanel {
                 h.setForeground(HEADER_COLOR);
                 days.add(h);
             }
-            // 该月 1 号前面补空格（周日在第一列）
             int lead = shown.atDay(1).getDayOfWeek().getValue() % 7;
             for (int i = 0; i < lead; i++) days.add(new JLabel(""));
             for (int d = 1; d <= shown.lengthOfMonth(); d++) {
@@ -158,6 +159,7 @@ public class DatePickerField extends JPanel {
             days.repaint();
         }
 
+        // 返回选中的日期
         LocalDate pick() {
             return result;
         }

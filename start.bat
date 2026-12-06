@@ -3,7 +3,6 @@ title Warehouse System - One-Click Start
 setlocal
 
 set "CATALINA_HOME=C:\apache-tomcat-9.0.122-windows-x64\apache-tomcat-9.0.122"
-rem %~dp0 = the folder this bat file lives in (avoids Chinese chars in this file)
 set "CLIENT_JAR=%~dp0warehouse-client\target\warehouse-client.jar"
 
 echo ============================================
@@ -11,7 +10,6 @@ echo    Warehouse System - Starting...
 echo ============================================
 echo.
 
-:: 1) Check / start MySQL service
 echo [1/3] Checking MySQL service...
 sc query MySQL80 | find "RUNNING" >nul
 if errorlevel 1 (
@@ -22,13 +20,11 @@ if errorlevel 1 (
 )
 echo.
 
-:: 2) Start Tomcat in a new minimized window
 echo [2/3] Starting Tomcat...
 start "Tomcat-9.0.122" /MIN "%CATALINA_HOME%\bin\startup.bat"
 echo     Waiting 8 seconds for server ready...
 timeout /t 8 /nobreak >nul
 
-:: Smoke test
 curl -s -X POST http://localhost:8080/warehouse/api/login -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"admin\"}" >nul
 if errorlevel 1 (
     echo     [WARN] Server not responding, check Tomcat window log
@@ -37,7 +33,6 @@ if errorlevel 1 (
 )
 echo.
 
-:: 3) Start Swing client
 echo [3/3] Starting client...
 if not exist "%CLIENT_JAR%" (
     echo     [ERROR] Client jar not found: %CLIENT_JAR%

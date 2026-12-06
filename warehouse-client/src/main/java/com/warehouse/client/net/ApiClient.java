@@ -13,101 +13,114 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
-/** HTTP 客户端：基于 HttpURLConnection，无需第三方 HTTP 库。
- *  统一返回 {code, flag, msg, data} 解析后的 Map。
- *  登录后所有请求自动携带 X-Auth-Token，令牌由 Session 保管。 */
 public class ApiClient {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final String HEADER_TOKEN = "X-Auth-Token";
     private static final String CONTENT_TYPE = "application/json; charset=UTF-8";
-    /** 切 Tab 会触发同步的下拉刷新请求，设超时以免服务端不可用时卡住界面线程。 */
     private static final int CONNECT_TIMEOUT_MS = 5000;
     private static final int READ_TIMEOUT_MS    = 10000;
 
     private final String base;
 
+    // 默认构造，取会话服务器地址
     public ApiClient() { this(Session.get().getServerUrl()); }
+    // 构造客户端，base为服务地址
     public ApiClient(String base) { this.base = base; }
 
+    // 登录，参数为用户名与密码
     public Map<String, Object> login(String username, String password) throws Exception {
         return post("/api/login", Map.of("username", username, "password", password));
     }
 
-    /** 自助注册（无需令牌）：服务端固定创建 USER 账号，不传 role / userCode。 */
+    // 自助注册，m为注册信息
     public Map<String, Object> register(Map<String, Object> m) throws Exception {
         return post("/api/register", m);
     }
 
-    /** 退出登录：通知服务端撤销当前令牌（需携带有效令牌）。 */
+    // 退出登录，撤销服务端令牌
     public Map<String, Object> logout() throws Exception {
         return post("/api/logout", Map.of());
     }
 
+    // 取经手人下拉用户列表
     public List<Map<String, Object>> listUsers() throws Exception {
         return (List<Map<String, Object>>) get("/api/users", null).get("data");
     }
 
-    /** 用户管理列表（仅 ADMIN）：含角色，支持模糊查询。 */
+    // 取管理列表，q为模糊词
     public List<Map<String, Object>> listUsersForManage(String q) throws Exception {
         return (List<Map<String, Object>>) get("/api/users/manage",
                 q == null || q.isEmpty() ? null : Map.of("q", q)).get("data");
     }
 
+    // 新增用户，m为用户信息
     public Map<String, Object> addUser(Map<String, Object> m) throws Exception {
         return post("/api/users", m);
     }
 
+    // 删除用户，参数为代码
     public Map<String, Object> deleteUser(String userCode) throws Exception {
         return exchange("DELETE", "/api/users/" + userCode, null, null);
     }
 
+    // 查物料，q为模糊关键词
     public List<Map<String, Object>> searchMaterials(String q) throws Exception {
         return (List<Map<String, Object>>) get("/api/materials",
                 q == null || q.isEmpty() ? null : Map.of("q", q)).get("data");
     }
 
+    // 新增物料，m为物料信息
     public Map<String, Object> saveMaterial(Map<String, Object> m) throws Exception {
         return post("/api/materials", m);
     }
 
+    // 改物料，code代码m新值
     public Map<String, Object> updateMaterial(String code, Map<String, Object> m) throws Exception {
         return exchange("PUT", "/api/materials/" + code, m, null);
     }
 
+    // 删物料，code为代码
     public Map<String, Object> deleteMaterial(String code) throws Exception {
         return exchange("DELETE", "/api/materials/" + code, null, null);
     }
 
+    // 取新单号，type类型date日期
     public String nextBillNo(String type, String date) throws Exception {
         Map<String, Object> r = get("/api/bill/next", Map.of("type", type, "date", date));
         return (String) ((Map<String, Object>) r.get("data")).get("billNo");
     }
 
+    // 单物料进出，p为单据
     public Map<String, Object> inoutSingle(Map<String, Object> p) throws Exception {
         return post("/api/inout/single", p);
     }
 
+    // 多物料进出，p含明细
     public Map<String, Object> inoutMulti(Map<String, Object> p) throws Exception {
         return post("/api/inout/multi", p);
     }
 
+    // 查记录，q为查询条件
     public List<Map<String, Object>> searchRecords(Map<String, Object> q) throws Exception {
         return (List<Map<String, Object>>) get("/api/inout/records", q).get("data");
     }
 
+    // 取单据明细，参数为单号
     public Map<String, Object> getBillDetail(String billNo) throws Exception {
         return get("/api/bill/" + billNo, null);
     }
 
-    // ---------- 底层 HTTP ----------
+    // GET封装，path路径query参数
     private Map<String, Object> get(String path, Map<String, Object> query) throws Exception {
         return exchange("GET", path, null, query);
     }
 
+    // POST封装，path路径body数据
     private Map<String, Object> post(String path, Object body) throws Exception {
         return exchange("POST", path, body, null);
     }
 
+    // 执行HTTP请求，参数含方法路径体
     private Map<String, Object> exchange(String method, String path, Object body,
                                          Map<String, Object> query) throws Exception {
         StringBuilder url = new StringBuilder(base).append(path);
@@ -127,7 +140,6 @@ public class ApiClient {
         c.setReadTimeout(READ_TIMEOUT_MS);
         c.setRequestMethod(method);
         c.setRequestProperty("Content-Type", CONTENT_TYPE);
-        // 统一携带登录令牌；身份由服务端从令牌解析，客户端不自报角色或用户代码
         String token = Session.get().getToken();
         if (token != null && !token.isEmpty()) c.setRequestProperty(HEADER_TOKEN, token);
         if (body != null) {
@@ -145,6 +157,7 @@ public class ApiClient {
         return r;
     }
 
+    // 读响应流，is为输入流
     private static byte[] readAll(InputStream is) throws IOException {
         if (is == null) return new byte[0];
         ByteArrayOutputStream b = new ByteArrayOutputStream();

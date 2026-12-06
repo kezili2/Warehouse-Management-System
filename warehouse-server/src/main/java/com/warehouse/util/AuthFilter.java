@@ -10,12 +10,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
-/**
- * 统一鉴权过滤器：拦截 /api/*，仅 /api/login 与 /api/register 放行。
- * 这两个接口是「尚未持有令牌」时的入口：登录换取令牌，注册自助开通普通操作员账号。
- * 其余请求必须携带 X-Auth-Token；过滤器把解析出的身份写入 request 属性，
- * 业务 Servlet 一律从该属性取身份，不信任客户端自报的角色或用户代码。
- */
 public class AuthFilter implements Filter {
 
     public static final String HEADER_TOKEN   = "X-Auth-Token";
@@ -25,12 +19,15 @@ public class AuthFilter implements Filter {
     private static final String PATH_LOGIN    = "/api/login";
     private static final String PATH_REGISTER = "/api/register";
 
+    // 初始化过滤器，cfg为配置
     @Override
     public void init(FilterConfig cfg) {}
 
+    // 销毁过滤器
     @Override
     public void destroy() {}
 
+    // 鉴权拦截，参数含请求响应链
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
@@ -41,8 +38,6 @@ public class AuthFilter implements Filter {
         String ctx = req.getContextPath();
         String path = uri.startsWith(ctx) ? uri.substring(ctx.length()) : uri;
 
-        // 登录 / 注册不能要求令牌，否则用户永远拿不到第一个令牌
-        // 注册接口的安全边界在 UserService：角色写死 USER，不接受客户端自报 role
         if (PATH_LOGIN.equals(path) || PATH_REGISTER.equals(path)) {
             chain.doFilter(request, response);
             return;
@@ -60,12 +55,12 @@ public class AuthFilter implements Filter {
         chain.doFilter(request, response);
     }
 
-    /** 取当前请求的身份；过滤器已保证非 null。 */
+    // 取当前身份，req为请求
     public static AuthStore.Identity identity(HttpServletRequest req) {
         return (AuthStore.Identity) req.getAttribute(ATTR_IDENTITY);
     }
 
-    /** 要求管理员角色；不满足时已写出 403，调用方直接 return 即可。 */
+    // 要求管理员，参数含请求响应
     public static boolean requireAdmin(HttpServletRequest req, HttpServletResponse resp) {
         AuthStore.Identity id = identity(req);
         if (id == null || !id.isAdmin()) {

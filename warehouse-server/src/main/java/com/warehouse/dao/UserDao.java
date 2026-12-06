@@ -10,10 +10,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 人员档案 / 登录 DAO。 */
 public class UserDao {
 
-    /** 根据用户名+密码查询用户（含真实姓名、家庭住址与角色）。 */
+    // 登录查询，参数账号与密码
     public Map<String, Object> login(String username, String password) throws Exception {
         String sql = "SELECT user_code, real_name, address, role FROM warehouse_user " +
                      "WHERE username=? AND password=SHA2(?,256)";
@@ -33,7 +32,7 @@ public class UserDao {
         }
     }
 
-    /** 全部用户（用于"经手人"下拉）。 */
+    // 取用户简表
     public List<Map<String, Object>> list() throws Exception {
         String sql = "SELECT user_code, real_name FROM warehouse_user ORDER BY user_code";
         List<Map<String, Object>> out = new ArrayList<>();
@@ -50,7 +49,7 @@ public class UserDao {
         return out;
     }
 
-    /** 用户管理列表（含角色，不返回密码摘要），支持代码/登录名/姓名模糊查询。 */
+    // 查管理列表，q为模糊词
     public List<Map<String, Object>> listForManage(String q) throws Exception {
         String sql = "SELECT user_code, username, real_name, address, role FROM warehouse_user " +
                      "WHERE (? IS NULL OR user_code LIKE CONCAT('%',?,'%') " +
@@ -77,6 +76,7 @@ public class UserDao {
         }
     }
 
+    // 按码查用户，code为代码
     public Map<String, Object> findByUserCode(String userCode) throws Exception {
         String sql = "SELECT user_code, username, real_name, address, role " +
                      "FROM warehouse_user WHERE user_code=?";
@@ -96,6 +96,7 @@ public class UserDao {
         }
     }
 
+    // 判登录名存在，参数为名
     public boolean usernameExists(String username) throws Exception {
         String sql = "SELECT COUNT(*) FROM warehouse_user WHERE username=?";
         try (Connection c = DBUtil.getConnection();
@@ -107,7 +108,7 @@ public class UserDao {
         }
     }
 
-    /** 生成下一个用户代码：U + 3 位流水，如 U003。 */
+    // 生成下一个用户代码
     public String nextUserCode() throws Exception {
         String sql = "SELECT MAX(CAST(SUBSTRING(user_code,2) AS UNSIGNED)) " +
                      "FROM warehouse_user WHERE user_code LIKE 'U%'";
@@ -120,7 +121,7 @@ public class UserDao {
         }
     }
 
-    /** 新增用户；密码在 SQL 中用 SHA2(?,256) 摘要后入库，不保存明文。 */
+    // 插入用户，m为字段
     public void insert(Map<String, Object> m) throws Exception {
         String sql = "INSERT INTO warehouse_user(user_code,username,password,real_name,address,role) " +
                      "VALUES(?,?,SHA2(?,256),?,?,?)";
@@ -136,6 +137,7 @@ public class UserDao {
         }
     }
 
+    // 统计管理员数量
     public int countAdmins() throws Exception {
         String sql = "SELECT COUNT(*) FROM warehouse_user WHERE role='ADMIN'";
         try (Connection c = DBUtil.getConnection();
@@ -145,7 +147,7 @@ public class UserDao {
         }
     }
 
-    /** 该用户是否已被进出仓记录引用（作为操作人员或经手人）。 */
+    // 统计进出记录引用，参数为码
     public int countInoutRefs(String userCode) throws Exception {
         String sql = "SELECT COUNT(*) FROM warehouse_inout WHERE operator=? OR handler=?";
         try (Connection c = DBUtil.getConnection();
@@ -158,6 +160,7 @@ public class UserDao {
         }
     }
 
+    // 删除用户，code为代码
     public void delete(String userCode) throws Exception {
         String sql = "DELETE FROM warehouse_user WHERE user_code=?";
         try (Connection c = DBUtil.getConnection();

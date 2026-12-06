@@ -20,18 +20,16 @@ import java.awt.FlowLayout;
 import java.util.HashMap;
 import java.util.Map;
 
-/** 子系统1：人员档案管理（用户查询 / 新增 / 删除）。
- *  仅管理员可见本 Tab；服务端对三个接口独立做 requireAdmin() 校验。 */
 public class UserPanel extends JPanel {
     private static final Color DENIED_COLOR = new Color(0xA3, 0x2D, 0x2D);
 
     private final ApiClient api = new ApiClient();
-    /** 是否具备用户管理权限（仅界面控制，服务端仍独立校验）。 */
     private final boolean canManage = Session.get().isAdmin();
 
     private final JTextField qF = new JTextField(16);
     private final DefaultTableModel model = new DefaultTableModel(
             new Object[]{"用户代码", "登录名", "姓名", "住址", "角色"}, 0) {
+        // 禁止编辑，r行c列
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
     private final JTable table = new JTable(model);
@@ -43,11 +41,11 @@ public class UserPanel extends JPanel {
     private final JTextField       addrF = new JTextField(14);
     private final JComboBox<String> roleF = new JComboBox<>(new String[]{"USER", "ADMIN"});
 
+    // 构建用户管理界面
     public UserPanel() {
         setLayout(new BorderLayout(5, 5));
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-        // 顶部：模糊查询 + 操作按钮
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
         top.add(new JLabel("模糊查询："));
         top.add(qF);
@@ -65,12 +63,10 @@ public class UserPanel extends JPanel {
         top.add(tip);
         add(top, BorderLayout.NORTH);
 
-        // 中部：表格
         table.setRowHeight(22);
         table.getSelectionModel().addListSelectionListener(e -> fillFormFromTable());
         add(new JScrollPane(table), BorderLayout.CENTER);
 
-        // 底部：新增表单
         JPanel form = new JPanel(new FlowLayout(FlowLayout.LEFT));
         form.setBorder(BorderFactory.createTitledBorder("新增用户（用户代码留空 = 自动生成）"));
         form.add(new JLabel("用户代码")); form.add(codeF);
@@ -105,6 +101,7 @@ public class UserPanel extends JPanel {
         }
     }
 
+    // 重载用户管理列表
     private void reload() {
         if (!canManage) return;
         try {
@@ -119,6 +116,7 @@ public class UserPanel extends JPanel {
         }
     }
 
+    // 选中行回填表单
     private void fillFormFromTable() {
         int r = table.getSelectedRow();
         if (r < 0) return;
@@ -130,6 +128,7 @@ public class UserPanel extends JPanel {
         pwdF.setText("");
     }
 
+    // 清空表单
     private void clearForm() {
         codeF.setText("");
         userF.setText("");
@@ -140,6 +139,7 @@ public class UserPanel extends JPanel {
         table.clearSelection();
     }
 
+    // 新增用户
     private void doAdd() {
         if (!canManage) {
             JOptionPane.showMessageDialog(this, "当前角色为操作员，无权管理用户");
@@ -161,6 +161,7 @@ public class UserPanel extends JPanel {
         }
     }
 
+    // 删除选中用户
     private void doDelete() {
         if (!canManage) {
             JOptionPane.showMessageDialog(this, "当前角色为操作员，无权管理用户");

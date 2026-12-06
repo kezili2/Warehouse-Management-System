@@ -3,78 +3,48 @@ package com.warehouse.servlet;
 import com.warehouse.service.MaterialService;
 import com.warehouse.util.AuthFilter;
 import com.warehouse.util.JsonUtil;
-import com.warehouse.util.Result;
 
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Map;
 
-/**
- * 物料接口：
- *   GET    /api/materials?q=keyword
- *   GET    /api/materials/{code}
- *   POST   /api/materials
- *   PUT    /api/materials/{code}
- *   DELETE /api/materials/{code}
- */
-public class MaterialsServlet extends HttpServlet {
+public class MaterialsServlet extends ApiServlet {
     private final MaterialService service = new MaterialService();
 
+    // 查物料，参数含请求响应
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        try {
+        handle(resp, () -> {
             String path = trimPath(req.getPathInfo());
             if (path.isEmpty()) {
                 JsonUtil.write(resp, 200, service.search(req.getParameter("q")));
             } else {
                 JsonUtil.write(resp, 200, service.findByCode(path));
             }
-        } catch (Exception e) {
-            JsonUtil.write(resp, 500, Result.err("服务器异常：" + e.getMessage()));
-        }
+        });
     }
 
+    // 新增物料，参数含请求响应
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        if (!AuthFilter.requireAdmin(req, resp)) return;   // 新增物料：仅管理员
-        try {
-            Map<String, Object> m = Result.parse(LoginServlet.readBody(req));
-            JsonUtil.write(resp, 200, service.insert(m));
-        } catch (Exception e) {
-            JsonUtil.write(resp, 500, Result.err("服务器异常：" + e.getMessage()));
-        }
+        if (!AuthFilter.requireAdmin(req, resp)) return;
+        handle(resp, () -> JsonUtil.write(resp, 200, service.insert(readJson(req))));
     }
 
+    // 修改物料，参数含请求响应
     @Override
     protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        if (!AuthFilter.requireAdmin(req, resp)) return;   // 修改物料：仅管理员
-        try {
+        if (!AuthFilter.requireAdmin(req, resp)) return;
+        handle(resp, () -> {
             String code = trimPath(req.getPathInfo());
-            Map<String, Object> m = Result.parse(LoginServlet.readBody(req));
-            JsonUtil.write(resp, 200, service.update(code, m));
-        } catch (Exception e) {
-            JsonUtil.write(resp, 500, Result.err("服务器异常：" + e.getMessage()));
-        }
+            JsonUtil.write(resp, 200, service.update(code, readJson(req)));
+        });
     }
 
+    // 删除物料，参数含请求响应
     @Override
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        if (!AuthFilter.requireAdmin(req, resp)) return;   // 删除物料：仅管理员
-        try {
-            String code = trimPath(req.getPathInfo());
-            JsonUtil.write(resp, 200, service.delete(code));
-        } catch (Exception e) {
-            JsonUtil.write(resp, 500, Result.err("服务器异常：" + e.getMessage()));
-        }
-    }
-
-    /** 去掉 pathInfo 首尾的斜杠；null 视为空串。 */
-    private static String trimPath(String p) {
-        if (p == null) return "";
-        if (p.startsWith("/")) p = p.substring(1);
-        if (p.endsWith("/"))   p = p.substring(0, p.length() - 1);
-        return p;
+        if (!AuthFilter.requireAdmin(req, resp)) return;
+        handle(resp, () -> JsonUtil.write(resp, 200, service.delete(trimPath(req.getPathInfo()))));
     }
 }
