@@ -105,6 +105,16 @@ public class MaterialPanel extends JPanel {
 
     // 按条件重载物料表格
     private void reload() {
+        doReload(true);
+    }
+
+    // 切 Tab 静默刷新库存
+    public void refreshOptions() {
+        doReload(false);
+    }
+
+    // 重载表格，showError 是否弹窗
+    private void doReload(boolean showError) {
         try {
             List<Map<String, Object>> data = api.searchMaterials(qF.getText().trim());
             model.setRowCount(0);
@@ -114,7 +124,7 @@ public class MaterialPanel extends JPanel {
                         m.get("unit"), m.get("stock"), m.get("remark")});
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "加载失败：" + ex.getMessage());
+            if (showError) JOptionPane.showMessageDialog(this, "加载失败：" + ex.getMessage());
         }
     }
 

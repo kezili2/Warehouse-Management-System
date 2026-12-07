@@ -63,7 +63,8 @@ public class MainFrame extends JFrame {
         tabs.addTab("进出仓记录查询", new RecordPanel());
         tabs.addChangeListener(e -> {
             Component c = tabs.getSelectedComponent();
-            if (c instanceof SingleInoutPanel)     ((SingleInoutPanel) c).refreshOptions();
+            if (c instanceof MaterialPanel)        ((MaterialPanel) c).refreshOptions();
+            else if (c instanceof SingleInoutPanel)     ((SingleInoutPanel) c).refreshOptions();
             else if (c instanceof MultiInoutPanel) ((MultiInoutPanel) c).refreshOptions();
             else if (c instanceof RecordPanel)     ((RecordPanel) c).refreshOptions();
         });
