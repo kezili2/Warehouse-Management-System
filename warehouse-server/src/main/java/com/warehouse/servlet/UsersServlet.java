@@ -8,6 +8,7 @@ import com.warehouse.util.Result;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Map;
 
 public class UsersServlet extends ApiServlet {
     private static final String PATH_MANAGE = "manage";
@@ -35,6 +36,22 @@ public class UsersServlet extends ApiServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         if (!AuthFilter.requireAdmin(req, resp)) return;
         handle(resp, () -> JsonUtil.write(resp, 200, service.insert(readJson(req))));
+    }
+
+    // 改用户角色，参数含请求响应
+    @Override
+    protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        if (!AuthFilter.requireAdmin(req, resp)) return;
+        handle(resp, () -> {
+            String code = trimPath(req.getPathInfo());
+            if (code.isEmpty()) {
+                JsonUtil.write(resp, 400, Result.err("缺少用户代码"));
+                return;
+            }
+            Map<String, Object> m = readJson(req);
+            String loginUser = AuthFilter.identity(req).userCode;
+            JsonUtil.write(resp, 200, service.changeRole(code, (String) m.get("role"), loginUser));
+        });
     }
 
     // 删除用户，参数含请求响应

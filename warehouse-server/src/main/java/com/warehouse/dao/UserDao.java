@@ -137,6 +137,17 @@ public class UserDao {
         }
     }
 
+    // 改用户角色，参数含代码与角色
+    public void updateRole(String userCode, String role) throws Exception {
+        String sql = "UPDATE warehouse_user SET role=? WHERE user_code=?";
+        try (Connection c = DBUtil.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, role);
+            ps.setString(2, userCode);
+            ps.executeUpdate();
+        }
+    }
+
     // 统计管理员数量
     public int countAdmins() throws Exception {
         String sql = "SELECT COUNT(*) FROM warehouse_user WHERE role='ADMIN'";

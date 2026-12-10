@@ -122,6 +122,34 @@ public class UserService {
         return Result.ok("删除成功：" + code);
     }
 
+    // 改用户角色，参数含目标与登录者
+    public Result changeRole(String userCode, String role, String loginUserCode) throws Exception {
+        if (userCode == null || userCode.trim().isEmpty()) return Result.err("用户代码不能为空");
+        String code = userCode.trim();
+        Map<String, Object> u = dao.findByUserCode(code);
+        if (u == null) return Result.err("用户不存在：" + code);
+        if (code.equals(loginUserCode)) return Result.err("不能修改当前登录账号的角色");
+        String target = role == null ? "" : role.trim();
+        if (!AuthStore.ROLE_ADMIN.equals(target) && !AuthStore.ROLE_USER.equals(target)) {
+            return Result.err("角色只能是 ADMIN 或 USER");
+        }
+        String old = String.valueOf(u.get("role"));
+        if (AuthStore.ROLE_ADMIN.equals(old) && AuthStore.ROLE_USER.equals(target)
+                && dao.countAdmins() <= 1) {
+            return Result.err("必须保留至少一名管理员，不能撤销最后一个 ADMIN");
+        }
+        if (target.equals(old)) {
+            Result same = Result.ok();
+            same.msg = "角色未变化：" + code + " 已是 " + target;
+            return same;
+        }
+        dao.updateRole(code, target);
+        AuthStore.revokeByUser(code);
+        Result r = Result.ok();
+        r.msg = "已将用户 " + code + " 改为 " + target + "，该用户需重新登录生效";
+        return r;
+    }
+
     // 取字符串字段，key为键名
     private static String str(Map<String, Object> m, String key) {
         Object v = m.get(key);

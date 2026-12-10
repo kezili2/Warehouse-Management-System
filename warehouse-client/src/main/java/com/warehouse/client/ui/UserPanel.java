@@ -20,7 +20,7 @@ import java.awt.FlowLayout;
 import java.util.HashMap;
 import java.util.Map;
 
-public class UserPanel extends JPanel {
+public class  UserPanel extends JPanel {
     private static final Color DENIED_COLOR = new Color(0xA3, 0x2D, 0x2D);
 
     private final ApiClient api = new ApiClient();
@@ -52,14 +52,18 @@ public class UserPanel extends JPanel {
         JButton searchBtn  = new JButton("查询");
         JButton addBtn     = new JButton("新增");
         JButton deleteBtn  = new JButton("删除选中");
+        JButton grantBtn   = new JButton("授权为管理员");
+        JButton revokeBtn  = new JButton("撤销管理员");
         JButton clearBtn   = new JButton("清空表单");
         JButton refreshBtn = new JButton("刷新");
         top.add(searchBtn);
         top.add(addBtn);
         top.add(deleteBtn);
+        top.add(grantBtn);
+        top.add(revokeBtn);
         top.add(clearBtn);
         top.add(refreshBtn);
-        JLabel tip = new JLabel("  仅管理员可管理人员档案；用户代码留空将自动生成（U003…）");
+        JLabel tip = new JLabel("  仅管理员可管理人员档案；选中用户可授权或撤销管理员");
         top.add(tip);
         add(top, BorderLayout.NORTH);
 
@@ -81,12 +85,16 @@ public class UserPanel extends JPanel {
         refreshBtn.addActionListener(e -> reload());
         addBtn.addActionListener(e -> doAdd());
         deleteBtn.addActionListener(e -> doDelete());
+        grantBtn.addActionListener(e -> doChangeRole("ADMIN"));
+        revokeBtn.addActionListener(e -> doChangeRole("USER"));
         clearBtn.addActionListener(e -> clearForm());
 
         if (!canManage) {
             searchBtn.setEnabled(false);
             addBtn.setEnabled(false);
             deleteBtn.setEnabled(false);
+            grantBtn.setEnabled(false);
+            revokeBtn.setEnabled(false);
             refreshBtn.setEnabled(false);
             codeF.setEditable(false);
             userF.setEditable(false);
@@ -158,6 +166,36 @@ public class UserPanel extends JPanel {
             if ("OK".equals(r.get("flag"))) { clearForm(); reload(); }
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "新增失败：" + ex.getMessage());
+        }
+    }
+
+    // 改选中用户角色，role为目标角色
+    private void doChangeRole(String role) {
+        if (!canManage) {
+            JOptionPane.showMessageDialog(this, "当前角色为操作员，无权管理用户");
+            return;
+        }
+        int r = table.getSelectedRow();
+        if (r < 0) {
+            JOptionPane.showMessageDialog(this, "请先在表格中选中要授权的用户");
+            return;
+        }
+        String code = String.valueOf(model.getValueAt(r, 0));
+        String cur  = String.valueOf(model.getValueAt(r, 4));
+        if (role.equals(cur)) {
+            JOptionPane.showMessageDialog(this, "该用户已是 " + role);
+            return;
+        }
+        String word = "ADMIN".equals(role) ? "授权为管理员" : "撤销管理员权限";
+        if (JOptionPane.showConfirmDialog(this,
+                "确定将用户 " + code + " " + word + " 吗？\n该用户需重新登录才能生效。",
+                "确认授权", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        try {
+            Map<String, Object> res = api.changeUserRole(code, role);
+            JOptionPane.showMessageDialog(this, String.valueOf(res.get("msg")));
+            if ("OK".equals(res.get("flag"))) { clearForm(); reload(); }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "授权失败：" + ex.getMessage());
         }
     }
 

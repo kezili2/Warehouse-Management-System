@@ -63,6 +63,11 @@ public class ApiClient {
         return exchange("DELETE", "/api/users/" + userCode, null, null);
     }
 
+    // 改用户角色，参数含代码与角色
+    public Map<String, Object> changeUserRole(String userCode, String role) throws Exception {
+        return exchange("PUT", "/api/users/" + userCode, Map.of("role", role), null);
+    }
+
     // 查物料，q为模糊关键词
     public List<Map<String, Object>> searchMaterials(String q) throws Exception {
         return (List<Map<String, Object>>) get("/api/materials",

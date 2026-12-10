@@ -49,4 +49,12 @@ public final class AuthStore {
     public static void revoke(String token) {
         if (token != null) SESSIONS.remove(token.trim());
     }
+
+    // 按用户撤销令牌，code为用户代码
+    public static void revokeByUser(String userCode) {
+        if (userCode == null || userCode.trim().isEmpty()) return;
+        for (Map.Entry<String, Identity> e : SESSIONS.entrySet()) {
+            if (userCode.equals(e.getValue().userCode)) SESSIONS.remove(e.getKey());
+        }
+    }
 }
