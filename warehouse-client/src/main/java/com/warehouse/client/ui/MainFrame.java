@@ -61,12 +61,16 @@ public class MainFrame extends JFrame {
         tabs.addTab("单物料进出仓",   new SingleInoutPanel());
         tabs.addTab("多物料进出仓",   new MultiInoutPanel());
         tabs.addTab("进出仓记录查询", new RecordPanel());
+        if (Session.get().isAdmin()) {
+            tabs.addTab("统计与报表", new ReportPanel());
+        }
         tabs.addChangeListener(e -> {
             Component c = tabs.getSelectedComponent();
             if (c instanceof MaterialPanel)        ((MaterialPanel) c).refreshOptions();
             else if (c instanceof SingleInoutPanel)     ((SingleInoutPanel) c).refreshOptions();
             else if (c instanceof MultiInoutPanel) ((MultiInoutPanel) c).refreshOptions();
             else if (c instanceof RecordPanel)     ((RecordPanel) c).refreshOptions();
+            else if (c instanceof ReportPanel)     ((ReportPanel) c).refreshOptions();
         });
         add(tabs, BorderLayout.CENTER);
 

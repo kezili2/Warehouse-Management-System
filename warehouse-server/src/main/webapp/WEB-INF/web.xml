@@ -75,6 +75,15 @@
   </servlet-mapping>
 
   <servlet>
+    <servlet-name>StatsServlet</servlet-name>
+    <servlet-class>com.warehouse.servlet.StatsServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>StatsServlet</servlet-name>
+    <url-pattern>/api/stats/*</url-pattern>
+  </servlet-mapping>
+
+  <servlet>
     <servlet-name>InoutServlet</servlet-name>
     <servlet-class>com.warehouse.servlet.InoutServlet</servlet-class>
   </servlet>

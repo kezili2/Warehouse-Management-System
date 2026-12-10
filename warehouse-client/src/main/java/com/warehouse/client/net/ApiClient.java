@@ -115,6 +115,21 @@ public class ApiClient {
         return get("/api/bill/" + billNo, null);
     }
 
+    // 取物料流量统计，参数为起止日期
+    public Map<String, Object> statsFlow(String from, String to) throws Exception {
+        return get("/api/stats/flow", Map.of("dateFrom", from, "dateTo", to));
+    }
+
+    // 取月度进出仓单，month为年月
+    public Map<String, Object> statsBills(String month) throws Exception {
+        return get("/api/stats/bills", Map.of("month", month));
+    }
+
+    // 取年度物料账本，参数含年份物料
+    public Map<String, Object> statsLedger(String year, String matCode) throws Exception {
+        return get("/api/stats/ledger", Map.of("year", year, "matCode", matCode));
+    }
+
     // GET封装，path路径query参数
     private Map<String, Object> get(String path, Map<String, Object> query) throws Exception {
         return exchange("GET", path, null, query);
